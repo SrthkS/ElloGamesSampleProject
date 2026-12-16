@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Biscuit's Measuring Picnic</title>
+<meta name="claude:search" content="A read-aloud story quiz game for young children (ages 3-8) about measurement in imperial units. Kids help a bunny named Biscuit prepare a picnic by answering multiple-choice questions about inches, feet and miles, cups, pints, quarts and gallons, and degrees Fahrenheit. Pastel, cartoon style with a map, stars, and gentle hints after wrong answers.">
+<style>
+  :root {
+    --cream: #FFF8EC;
+    --ink: #3B3355;
+    --soft-ink: #6E6690;
+    --sky: #7EC8F2;
+    --sky-deep: #3E9BD6;
+    --coral: #FF8A80;
+    --sun: #FFD25E;
+    --mint: #7FD8B4;
+    --mint-deep: #3FB487;
+    --lilac: #C3A6F2;
+    --card: #FFFFFF;
+    --shadow: 0 6px 0 rgba(59, 51, 85, .12);
+    --radius: 28px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", "Quicksand", "Trebuchet MS", system-ui, sans-serif;
+    color: var(--ink);
+    background: linear-gradient(#D6EFFF 0%, #EEF8FF 50%, var(--cream) 100%);
+    background-attachment: fixed;
+    overflow-x: hidden;
+  }
+  /* Rolling hills behind everything */
+  body::before, body::after {
+    content: ""; position: fixed; z-index: -1; bottom: 0; height: 22vh; border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  }
+  body::before { left: -20%; width: 80%; background: #C6EDD2; }
+  body::after  { right: -25%; width: 85%; height: 17vh; background: #B2E4C2; }
+  .cloud { position: fixed; z-index: -1; opacity: .9; animation: drift 60s linear infinite; font-size: 64px; }
+  .cloud.c1 { top: 6vh; left: -10vw; }
+  .cloud.c2 { top: 18vh; left: -30vw; animation-duration: 85s; font-size: 48px; }
+  @keyframes drift { to { transform: translateX(140vw); } }
+
+  #app { max-width: 760px; margin: 0 auto; padding: 14px 16px 40px; min-height: 100%; display: flex; flex-direction: column; }
+
+  /* Top bar */
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; }
+  .stars { display: flex; align-items: center; gap: 6px; background: var(--card); padding: 8px 16px; border-radius: 999px; box-shadow: var(--shadow); font-weight: 800; font-size: 20px; }
+  .icon-btn {
+    border: none; background: var(--card); border-radius: 50%; width: 56px; height: 56px; font-size: 26px;
+    box-shadow: var(--shadow); cursor: pointer; transition: transform .1s;
+  }
+  .icon-btn:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(59,51,85,.12); }
+  .icon-btn[aria-pressed="false"] { opacity: .55; }
+
+  .screen { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; animation: pop-in .35s ease-out; }
+  @keyframes pop-in { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+
+  h1 { font-size: clamp(34px, 7vw, 54px); margin: 10px 0 0; line-height: 1.05; letter-spacing: .5px; }
+  h1 .accent { color: var(--coral); }
+  h2 { font-size: clamp(26px, 5vw, 36px); margin: 8px 0 4px; }
+  .subtitle { font-size: 20px; color: var(--soft-ink); margin: 8px 0 18px; }
+
+  /* Character */
+  .buddy { width: 170px; height: 190px; margin: 6px auto 0; }
+  .buddy.small { width: 110px; height: 124px; }
+  .buddy svg { width: 100%; height: 100%; overflow: visible; }
+  .buddy.bounce svg { animation: bounce 1.6s ease-in-out infinite; transform-origin: 50% 100%; }
+  .buddy.cheer svg { animation: cheer .6s ease-in-out 3; transform-origin: 50% 100%; }
+  .buddy.think svg { animation: tilt 1.8s ease-in-out infinite; transform-origin: 50% 100%; }
+  @keyframes bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  @keyframes cheer { 0%,100% { transform: translateY(0) scale(1); } 40% { transform: translateY(-22px) scale(1.04, .96); } }
+  @keyframes tilt { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+
+  /* Story / speech bubble */
+  .bubble {
+    position: relative; background: var(--card); border-radius: var(--radius); padding: 22px 24px; margin: 18px 0 8px;
+    font-size: clamp(20px, 3.6vw, 25px); line-height: 1.45; box-shadow: var(--shadow); max-width: 640px; width: 100%;
+  }
+  .bubble::before {
+    content: ""; position: absolute; top: -16px; left: 50%; transform: translateX(-50%);
+    border: 16px solid transparent; border-top: 0; border-bottom-color: var(--card);
+  }
+  .bubble .big-emoji { display: block; font-size: 64px; margin-bottom: 8px; line-height: 1.1; }
+  .bubble b { color: var(--sky-deep); }
+
+  .read-again { margin-top: 8px; background: none; border: none; color: var(--sky-deep); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
+
+  /* Buttons */
+  .btn {
+    font: inherit; font-weight: 800; font-size: 26px; border: none; border-radius: 999px; padding: 18px 44px; cursor: pointer;
+    background: var(--coral); color: white; box-shadow: 0 7px 0 #E0645A; margin-top: 18px; transition: transform .1s, box-shadow .1s;
+    min-width: 200px;
+  }
+  .btn:active { transform: translateY(5px); box-shadow: 0 2px 0 #E0645A; }
+  .btn.green { background: var(--mint-deep); box-shadow: 0 7px 0 #2C8C67; }
+  .btn.green:active { box-shadow: 0 2px 0 #2C8C67; }
+  .btn.blue { background: var(--sky-deep); box-shadow: 0 7px 0 #2B78AC; }
+  .btn.blue:active { box-shadow: 0 2px 0 #2B78AC; }
+  .btn:focus-visible, .choice:focus-visible, .icon-btn:focus-visible, .stop:focus-visible { outline: 5px solid var(--sun); outline-offset: 4px; }
+
+  .dots { display: flex; gap: 8px; justify-content: center; margin-top: 16px; }
+  .dots span { width: 12px; height: 12px; border-radius: 50%; background: #D8D2EA; }
+  .dots span.on { background: var(--coral); }
+
+  /* Map */
+  .map { position: relative; width: 100%; max-width: 640px; margin-top: 10px; display: flex; flex-direction: column; gap: 18px; }
+  .map::before {
+    content: ""; position: absolute; left: 50%; top: 40px; bottom: 40px; width: 10px; transform: translateX(-50%);
+    background: repeating-linear-gradient(to bottom, #F2D9A6 0 18px, transparent 18px 30px); border-radius: 10px; z-index: 0;
+  }
+  .stop {
+    position: relative; z-index: 1; display: flex; align-items: center; gap: 16px; text-align: left; width: 100%;
+    border: none; border-radius: var(--radius); padding: 16px 20px; background: var(--card); box-shadow: var(--shadow);
+    font: inherit; color: var(--ink); cursor: pointer; transition: transform .12s;
+  }
+  .stop:hover:not(:disabled) { transform: scale(1.02); }
+  .stop .stop-emoji { font-size: 54px; width: 78px; height: 78px; display: grid; place-items: center; border-radius: 50%; flex: none; }
+  .stop .stop-title { font-size: 24px; font-weight: 800; }
+  .stop .stop-sub { font-size: 17px; color: var(--soft-ink); }
+  .stop .badge { margin-left: auto; font-size: 34px; flex: none; }
+  .stop:disabled { cursor: default; opacity: .55; }
+  .stop.next { outline: 5px dashed var(--sun); outline-offset: 4px; animation: glow 1.4s ease-in-out infinite; }
+  @keyframes glow { 50% { outline-color: var(--coral); } }
+
+  /* Question */
+  .progress { width: 100%; max-width: 640px; height: 18px; background: #EAE5F6; border-radius: 999px; overflow: hidden; margin: 8px 0 4px; }
+  .progress > div { height: 100%; background: linear-gradient(90deg, var(--mint), var(--mint-deep)); border-radius: 999px; transition: width .5s; }
+  .q-place { font-size: 18px; font-weight: 800; color: var(--soft-ink); letter-spacing: .5px; text-transform: uppercase; margin-top: 6px; }
+  .q-art { font-size: clamp(40px, 11vw, 72px); line-height: 1.1; margin: 8px 0 0; letter-spacing: 4px; overflow-wrap: anywhere; }
+  .q-text { font-size: clamp(22px, 4.2vw, 30px); font-weight: 800; margin: 10px 0 6px; max-width: 640px; line-height: 1.3; }
+
+  .choices { display: grid; gap: 14px; width: 100%; max-width: 640px; margin-top: 12px; }
+  .choice {
+    display: flex; align-items: center; gap: 16px; width: 100%; text-align: left;
+    font: inherit; font-weight: 800; font-size: clamp(21px, 4vw, 26px); color: var(--ink);
+    background: var(--card); border: 4px solid #E6E0F5; border-radius: 24px; padding: 14px 18px; cursor: pointer;
+    box-shadow: var(--shadow); transition: transform .1s, border-color .2s, background .2s;
+  }
+  .choice:hover:not(:disabled) { border-color: var(--sky); transform: translateY(-2px); }
+  .choice .c-emoji { font-size: 40px; width: 54px; text-align: center; flex: none; }
+  .choice .c-letter { margin-left: auto; width: 40px; height: 40px; border-radius: 50%; background: #F1EDFA; display: grid; place-items: center; font-size: 20px; color: var(--soft-ink); flex: none; }
+  .choice.wrong { background: #FFF1F0; border-color: #FFC2BC; color: #B9A9A7; cursor: default; box-shadow: none; animation: shake .45s; }
+  .choice.wrong .c-letter { background: #FFDCD8; color: #E0645A; }
+  .choice.right { background: #E8FBF2; border-color: var(--mint-deep); animation: grow .5s; }
+  .choice.right .c-letter { background: var(--mint-deep); color: white; }
+  .choice:disabled:not(.wrong):not(.right) { opacity: .6; cursor: default; }
+  @keyframes shake { 20%,60% { transform: translateX(-10px); } 40%,80% { transform: translateX(10px); } }
+  @keyframes grow { 50% { transform: scale(1.05); } }
+
+  .feedback {
+    width: 100%; max-width: 640px; border-radius: var(--radius); padding: 18px 20px; margin-top: 16px;
+    font-size: clamp(19px, 3.4vw, 23px); line-height: 1.45; text-align: left; display: flex; gap: 14px; align-items: flex-start;
+    animation: pop-in .3s ease-out;
+  }
+  .feedback .fb-icon { font-size: 44px; line-height: 1; flex: none; }
+  .feedback.oops { background: #FFF6E0; border: 4px solid var(--sun); }
+  .feedback.yay { background: #E8FBF2; border: 4px solid var(--mint); }
+  .feedback strong { display: block; font-size: 1.15em; margin-bottom: 2px; }
+  .feedback .hint { display: block; margin-top: 8px; color: var(--sky-deep); font-weight: 700; }
+
+  /* Confetti */
+  .confetti { position: fixed; top: -20px; font-size: 28px; pointer-events: none; z-index: 50; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(540deg); opacity: .8; } }
+
+  .finale-row { font-size: 54px; letter-spacing: 8px; margin: 6px 0; }
+  .parent-note { font-size: 15px; color: var(--soft-ink); max-width: 560px; margin-top: 26px; line-height: 1.5; }
+
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition: none !important; }
+    .confetti { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="cloud c1" aria-hidden="true">☁️</div>
+<div class="cloud c2" aria-hidden="true">☁️</div>
+
+<div id="app">
+  <div class="topbar">
+    <button class="icon-btn" id="homeBtn" aria-label="Go to the map" title="Map">🗺️</button>
+    <div class="stars" aria-live="polite"><span aria-hidden="true">⭐</span><span id="starCount">0</span><span class="sr-only">stars</span></div>
+    <button class="icon-btn" id="voiceBtn" aria-pressed="true" aria-label="Read aloud on or off" title="Read aloud">🔊</button>
+  </div>
+  <main id="screen" aria-live="polite"></main>
+</div>
+
+<script>
+/* =========================================================
+   Biscuit's Measuring Picnic
+   A gentle measurement game for ages 3–8 (imperial units).
+   ========================================================= */
+
+/* ---------- Content ---------- */
+const STORY = [
+  { emoji: "🏡🌼", text: "Once upon a time, in a cozy village called <b>Puddle Hollow</b>, there lived a little bunny named <b>Biscuit</b>." },
+  { emoji: "🧺🍓", text: "Today is a very special day. Biscuit is throwing a <b>Sunny Day Picnic</b> for all of her friends!" },
+  { emoji: "🎒💨", text: "But uh-oh! A big gust of wind blew open Biscuit's <b>Magic Measuring Bag</b>. Out tumbled her ruler, her measuring cups, and her thermometer!" },
+  { emoji: "📏🥛🌡️", text: "Without them, Biscuit can't measure how <b>far</b> to go, how much <b>lemonade</b> to pour, or how <b>warm</b> the day will be." },
+  { emoji: "🐰💛", text: "Will you help Biscuit find her tools and learn how to use them? Then the picnic can begin!" },
+];
+
+const CHAPTERS = [
+  {
+    id: "distance",
+    title: "Ruler Road",
+    sub: "How long? How far?",
+    emoji: "📏",
+    color: "#FFE3B8",
+    tool: "ruler",
+    intro: "Here's my <b>ruler</b>! It measures how <b>long</b> or how <b>far</b> something is. Tiny things are measured in <b>inches</b>. Bigger things in <b>feet</b> and <b>yards</b>. And really, really far trips are measured in <b>miles</b>!",
+    questions: [
+      {
+        art: "🥕",
+        text: "Biscuit wants to measure her carrot. Which unit is best for small things?",
+        options: [
+          { label: "Inches", emoji: "📏", correct: true,
+            why: "Inches are perfect for small things like carrots, crayons, and toes!" },
+          { label: "Miles", emoji: "🛣️",
+            why: "Miles are for super long trips, like driving to Grandma's house. A carrot is much, much smaller!",
+            hint: "Look for the unit for TINY things." },
+          { label: "Gallons", emoji: "🥛",
+            why: "Gallons measure liquids, like a big jug of milk. They can't tell us how long something is!",
+            hint: "Which one lives on a ruler?" },
+        ],
+      },
+      {
+        art: "📏🦶",
+        text: "Biscuit lines up her inches. How many inches make 1 foot?",
+        options: [
+          { label: "3 inches", emoji: "3️⃣",
+            why: "3 is a great number, but it's how many FEET make a yard. A foot needs more inches than that!",
+            hint: "Count every inch on a ruler, from 1 all the way to the end." },
+          { label: "12 inches", emoji: "🕛", correct: true,
+            why: "12 inches make 1 foot. That's one whole ruler! You can remember it like the 12 on a clock." },
+          { label: "100 inches", emoji: "💯",
+            why: "Wow, that's a lot! 100 inches is longer than a grown-up is tall. A foot is just one ruler long.",
+            hint: "A ruler is one foot long. How many inches are on it?" },
+        ],
+      },
+      {
+        art: "🐢🏞️",
+        text: "Turtle lives on the other side of town. How do we measure how far away Turtle's house is?",
+        options: [
+          { label: "Inches", emoji: "🐛",
+            why: "Inches are teeny-tiny! We'd have to count inches all day and all night to get to Turtle's house.",
+            hint: "Which unit is for really, REALLY far trips?" },
+          { label: "Cups", emoji: "☕",
+            why: "Cups measure how much juice or water we pour. They can't measure a road!",
+            hint: "Think about a long, long road." },
+          { label: "Miles", emoji: "🛣️", correct: true,
+            why: "Miles are for long distances, like across town. Turtle lives about 2 miles away. That's a long walk for a turtle!" },
+        ],
+      },
+      {
+        art: "🧺📐",
+        text: "Which one is the LONGEST?",
+        options: [
+          { label: "1 foot", emoji: "🦶",
+            why: "A foot is about as long as a grown-up's shoe. That's not the longest one here!",
+            hint: "Which one would take the longest to walk?" },
+          { label: "1 mile", emoji: "🛣️", correct: true,
+            why: "A mile is SO long. It's like 20 minutes of walking! Way longer than an inch or a foot." },
+          { label: "1 inch", emoji: "🐞",
+            why: "An inch is about as long as a ladybug. That's the shortest one!",
+            hint: "Go for the one you'd use for a long trip." },
+        ],
+      },
+    ],
+  },
+  {
+    id: "volume",
+    title: "Lemonade Lake",
+    sub: "How much can it hold?",
+    emoji: "🍋",
+    color: "#FFF4B0",
+    tool: "measuring cups",
+    intro: "Here are my <b>measuring cups and spoons</b>! They tell us how much liquid fits inside. From little to big: <b>teaspoon</b>, <b>cup</b>, <b>pint</b>, <b>quart</b>, and the biggest, <b>gallon</b>!",
+    questions: [
+      {
+        art: "🍋🫙",
+        text: "Biscuit needs lots of lemonade for everyone. Which container holds the MOST?",
+        options: [
+          { label: "A teaspoon", emoji: "🥄",
+            why: "A teaspoon holds just a tiny sip. That's the smallest one!",
+            hint: "Find the biggest container, like a big milk jug." },
+          { label: "A cup", emoji: "☕",
+            why: "A cup is just right for one friend, but we need enough for EVERYONE!",
+            hint: "Look for the one that's as big as a milk jug." },
+          { label: "A gallon", emoji: "🥛", correct: true,
+            why: "A gallon is the biggest! It holds 16 cups of lemonade. That's enough for the whole picnic!" },
+        ],
+      },
+      {
+        art: "🎂🍦",
+        text: "Biscuit is baking a cake. She needs just a tiny bit of vanilla. What should she use?",
+        options: [
+          { label: "A teaspoon", emoji: "🥄", correct: true,
+            why: "A teaspoon is perfect for tiny amounts like vanilla. Mmm, the cake smells yummy!" },
+          { label: "A gallon", emoji: "🥛",
+            why: "Whoa! A whole gallon of vanilla would make a very soggy, silly cake!",
+            hint: "She only needs a TINY bit." },
+          { label: "A quart", emoji: "🧃",
+            why: "A quart is like a big juice box. That's way too much vanilla for one cake!",
+            hint: "Look for the smallest one." },
+        ],
+      },
+      {
+        art: "☕☕➡️🍶",
+        text: "Biscuit pours cups into a pint jar. How many cups fill up 1 pint?",
+        options: [
+          { label: "2 cups", emoji: "✌️", correct: true,
+            why: "2 cups make 1 pint! Pour one cup, pour another cup, and the pint is full." },
+          { label: "4 cups", emoji: "🍀",
+            why: "4 cups fill a bigger jar called a quart. A pint is smaller, just half as much!",
+            hint: "A pint is half of a quart. What's half of 4?" },
+          { label: "10 cups", emoji: "🔟",
+            why: "10 cups would make the pint jar spill everywhere! A pint is pretty small.",
+            hint: "Try a much smaller number, like how many hands you have." },
+        ],
+      },
+      {
+        art: "🧃🧃🧃🧃➡️🥛",
+        text: "Big Gallon Jug is the king of the kitchen! How many quarts fill up 1 gallon?",
+        options: [
+          { label: "1 quart", emoji: "1️⃣",
+            why: "1 quart only fills a little part of the gallon jug. We need more!",
+            hint: "Count the juice boxes in the picture!" },
+          { label: "4 quarts", emoji: "🍀", correct: true,
+            why: "4 quarts make 1 gallon! Like 4 friends sharing one big jug." },
+          { label: "12 quarts", emoji: "🕛",
+            why: "12 is how many inches are in a foot, remember? A gallon needs fewer quarts.",
+            hint: "Count the juice boxes in the picture!" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "temperature",
+    title: "Weather Hill",
+    sub: "How hot? How cold?",
+    emoji: "🌡️",
+    color: "#D9ECFF",
+    tool: "thermometer",
+    intro: "And here's my <b>thermometer</b>! It tells us how <b>hot</b> or <b>cold</b> something is. We measure in <b>degrees Fahrenheit</b>. Bigger numbers mean hotter. Smaller numbers mean colder. Brrr!",
+    questions: [
+      {
+        art: "🌡️❓",
+        text: "What does a thermometer help us measure?",
+        options: [
+          { label: "How long something is", emoji: "📏",
+            why: "That's what a ruler does! A thermometer measures something else.",
+            hint: "Think: is it sunny and warm, or snowy and cold?" },
+          { label: "How hot or cold it is", emoji: "☀️", correct: true,
+            why: "Yes! A thermometer tells us the temperature, so we know how hot or cold it is." },
+          { label: "How much juice we have", emoji: "🧃",
+            why: "That's what measuring cups do! A thermometer is all about the weather.",
+            hint: "Think about sunny days and snowy days." },
+        ],
+      },
+      {
+        art: "💧➡️🧊",
+        text: "Brrr! At what temperature does water freeze into ice?",
+        options: [
+          { label: "32 °F", emoji: "🧊", correct: true,
+            why: "Water turns to ice at 32 degrees Fahrenheit. Time for ice skating!" },
+          { label: "100 °F", emoji: "🔥",
+            why: "100 degrees is a super HOT summer day! Ice would melt right away.",
+            hint: "Freezing is cold, so look for a smaller number." },
+          { label: "70 °F", emoji: "🌷",
+            why: "70 degrees is a nice spring day, perfect for flowers. Way too warm for ice!",
+            hint: "Ice needs it to be really cold. Pick the smallest number." },
+        ],
+      },
+      {
+        art: "🏖️🌊",
+        text: "Which temperature is best for splashing at the beach?",
+        options: [
+          { label: "20 °F", emoji: "⛄",
+            why: "20 degrees is snowy and freezing! That's snowman weather, not swimming weather.",
+            hint: "Beach days are HOT, so look for a bigger number." },
+          { label: "85 °F", emoji: "😎", correct: true,
+            why: "85 degrees is warm and sunny. Perfect for splashing in the waves!" },
+          { label: "45 °F", emoji: "🧥",
+            why: "45 degrees is chilly, so we'd want a jacket. The water would be cold!",
+            hint: "Beach days are HOT. Pick the biggest number." },
+        ],
+      },
+      {
+        art: "🌡️❄️",
+        text: "The thermometer says 30 °F outside. What should Biscuit wear?",
+        options: [
+          { label: "A swimsuit", emoji: "🩱",
+            why: "Brrr! 30 degrees is even colder than freezing. A swimsuit would make Biscuit shiver!",
+            hint: "30 degrees is colder than ice! What keeps you warm?" },
+          { label: "Just sunglasses", emoji: "🕶️",
+            why: "Sunglasses are fun, but they won't keep Biscuit's fluffy ears warm on a cold day!",
+            hint: "30 degrees is cold. What would you wear in the snow?" },
+          { label: "A warm coat", emoji: "🧥", correct: true,
+            why: "30 degrees is very cold, even colder than freezing! A warm coat, hat, and mittens will keep Biscuit cozy." },
+        ],
+      },
+    ],
+  },
+];
+
+const PRAISE = ["Yay!", "You got it!", "Hooray!", "Super job!", "Hop-hop-hooray!", "Amazing!", "You're a star!"];
+const NUDGE = ["Good try!", "Ooh, close!", "Nice thinking!", "Almost!", "Let's try again!"];
+
+/* ---------- State ---------- */
+const state = {
+  stars: 0,
+  done: {},          // chapterId -> true
+  chapter: 0,
+  q: 0,
+  storyPage: 0,
+  voice: true,
+};
+
+/* ---------- Helpers ---------- */
+const $ = (sel) => document.querySelector(sel);
+const screen = $("#screen");
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const plain = (html) => html.replace(/<[^>]+>/g, "");
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+/* Read-aloud for pre-readers. Strips emoji and reads °F naturally. */
+function speak(text) {
+  if (!state.voice || !("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const clean = plain(text)
+    .replace(/°F/g, " degrees Fahrenheit")
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{20E3}]/gu, "")
+    .replace(/\s+/g, " ").trim();
+  const u = new SpeechSynthesisUtterance(clean);
+  u.rate = 0.88; u.pitch = 1.25;
+  const voices = window.speechSynthesis.getVoices();
+  const nice = voices.find(v => /en(-|_)US/i.test(v.lang) && /Samantha|Google US English|Jenny|Aria|Female/i.test(v.name))
+            || voices.find(v => /^en/i.test(v.lang));
+  if (nice) u.voice = nice;
+  window.speechSynthesis.speak(u);
+}
+
+/* Tiny synthesized sound effects (no audio files needed). */
+let audioCtx;
+function tone(freqs, dur = 0.12, type = "sine", gap = 0.09) {
+  if (!state.voice) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    freqs.forEach((f, i) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type; o.frequency.value = f;
+      const t = audioCtx.currentTime + i * gap;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.18, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(audioCtx.destination);
+      o.start(t); o.stop(t + dur + 0.05);
+    });
+  } catch (e) { /* audio is optional */ }
+}
+const sfx = {
+  tap:   () => tone([660], 0.08, "triangle"),
+  yay:   () => tone([523, 659, 784, 1047], 0.18, "triangle"),
+  oops:  () => tone([392, 330], 0.2, "sine", 0.14),
+  star:  () => tone([880, 1175, 1568], 0.15, "sine", 0.07),
+};
+
+function confetti(n = 28) {
+  const bits = ["⭐", "🎉", "💛", "🌼", "✨", "🥕", "🎈"];
+  for (let i = 0; i < n; i++) {
+    const el = document.createElement("div");
+    el.className = "confetti";
+    el.textContent = pick(bits);
+    el.style.left = Math.random() * 100 + "vw";
+    el.style.animationDuration = 1.8 + Math.random() * 1.8 + "s";
+    el.style.animationDelay = Math.random() * 0.4 + "s";
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 4200);
+  }
+}
+
+function addStar() {
+  state.stars++;
+  $("#starCount").textContent = state.stars;
+  sfx.star();
+}
+
+/* Biscuit the bunny — original inline SVG character. */
+function buddy(mood = "bounce", size = "") {
+  const mouth = mood === "think"
+    ? '<path d="M88 132 q12 -4 24 0" stroke="#3B3355" stroke-width="4" fill="none" stroke-linecap="round"/>'
+    : '<path d="M86 128 q14 16 28 0" stroke="#3B3355" stroke-width="4" fill="#FF8A80" stroke-linecap="round"/>';
+  return `
+  <div class="buddy ${mood} ${size}" aria-hidden="true">
+    <svg viewBox="0 0 200 225">
+      <ellipse cx="100" cy="218" rx="58" ry="7" fill="rgba(59,51,85,.12)"/>
+      <!-- ears -->
+      <g>
+        <ellipse cx="70" cy="48" rx="18" ry="46" fill="#FFFFFF" stroke="#E8DDF5" stroke-width="3" transform="rotate(-10 70 48)"/>
+        <ellipse cx="70" cy="52" rx="8" ry="32" fill="#FFC9D3" transform="rotate(-10 70 52)"/>
+        <ellipse cx="130" cy="48" rx="18" ry="46" fill="#FFFFFF" stroke="#E8DDF5" stroke-width="3" transform="rotate(12 130 48)"/>
+        <ellipse cx="130" cy="52" rx="8" ry="32" fill="#FFC9D3" transform="rotate(12 130 52)"/>
+      </g>
+      <!-- body -->
+      <ellipse cx="100" cy="182" rx="50" ry="38" fill="#FFFFFF" stroke="#E8DDF5" stroke-width="3"/>
+      <ellipse cx="100" cy="188" rx="28" ry="22" fill="#FFF3E6"/>
+      <!-- scarf -->
+      <path d="M58 150 q42 22 84 0 l-4 14 q-38 18 -76 0z" fill="#FF8A80"/>
+      <rect x="120" y="156" width="14" height="30" rx="6" fill="#FF8A80" transform="rotate(-12 127 170)"/>
+      <!-- head -->
+      <circle cx="100" cy="112" r="50" fill="#FFFFFF" stroke="#E8DDF5" stroke-width="3"/>
+      <!-- eyes -->
+      <ellipse cx="80" cy="106" rx="7" ry="9" fill="#3B3355"/>
+      <ellipse cx="120" cy="106" rx="7" ry="9" fill="#3B3355"/>
+      <circle cx="82.5" cy="102.5" r="2.6" fill="#fff"/>
+      <circle cx="122.5" cy="102.5" r="2.6" fill="#fff"/>
+      <!-- cheeks -->
+      <ellipse cx="68" cy="124" rx="9" ry="6" fill="#FFC9D3"/>
+      <ellipse cx="132" cy="124" rx="9" ry="6" fill="#FFC9D3"/>
+      <!-- nose & mouth -->
+      <path d="M95 118 h10 l-5 6z" fill="#FF8A80"/>
+      ${mouth}
+      <!-- paws -->
+      <ellipse cx="64" cy="176" rx="12" ry="10" fill="#FFFFFF" stroke="#E8DDF5" stroke-width="3"/>
+      <ellipse cx="136" cy="176" rx="12" ry="10" fill="#FFFFFF" stroke="#E8DDF5" stroke-width="3"/>
+    </svg>
+  </div>`;
+}
+
+function render(html, speakText) {
+  window.speechSynthesis && window.speechSynthesis.cancel();
+  screen.innerHTML = `<div class="screen">${html}</div>`;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (speakText) setTimeout(() => speak(speakText), 250);
+  const first = screen.querySelector("[data-autofocus]");
+  if (first) first.focus({ preventScroll: true });
+}
+
+/* ---------- Screens ---------- */
+function titleScreen() {
+  render(`
+    ${buddy("bounce")}
+    <h1>Biscuit's<br><span class="accent">Measuring Picnic</span></h1>
+    <p class="subtitle">A story game about how long, how much, and how warm!</p>
+    <button class="btn" id="start" data-autofocus>▶ Let's Play!</button>
+    <p class="parent-note">For grown-ups: made for ages 3–8. Every screen is read aloud (tap 🔊 to turn it off).
+      Kids learn inches, feet, and miles; teaspoons, cups, pints, quarts, and gallons; and degrees Fahrenheit.
+      There are no timers and no "game over." Wrong answers explain why and nudge toward the right one.</p>
+  `);
+  $("#start").onclick = () => { sfx.tap(); state.storyPage = 0; storyScreen(); };
+}
+
+function storyScreen() {
+  const p = STORY[state.storyPage];
+  const last = state.storyPage === STORY.length - 1;
+  render(`
+    ${buddy(state.storyPage === 2 ? "think" : "bounce", "small")}
+    <div class="bubble"><span class="big-emoji" aria-hidden="true">${p.emoji}</span>${p.text}</div>
+    <button class="read-again" id="again">🔁 Read it again</button>
+    <button class="btn ${last ? "green" : ""}" id="next" data-autofocus>${last ? "Yes! I'll help! 🐰" : "Next ➜"}</button>
+    <div class="dots" aria-hidden="true">${STORY.map((_, i) => `<span class="${i === state.storyPage ? "on" : ""}"></span>`).join("")}</div>
+  `, p.text);
+  $("#again").onclick = () => speak(p.text);
+  $("#next").onclick = () => {
+    sfx.tap();
+    if (last) mapScreen(); else { state.storyPage++; storyScreen(); }
+  };
+}
+
+function nextChapterIndex() {
+  return CHAPTERS.findIndex(c => !state.done[c.id]);
+}
+
+function mapScreen() {
+  const nextIdx = nextChapterIndex();
+  if (nextIdx === -1) return finaleScreen();
+  const msg = nextIdx === 0
+    ? "Let's follow the path! Tap the glowing spot to start."
+    : "Great job! Let's hop to the next spot on the path.";
+  render(`
+    <h2>Puddle Hollow Map</h2>
+    <p class="subtitle">${msg}</p>
+    <div class="map">
+      ${CHAPTERS.map((c, i) => {
+        const done = state.done[c.id];
+        const isNext = i === nextIdx;
+        return `
+        <button class="stop ${isNext ? "next" : ""}" data-i="${i}" ${!isNext && !done ? "disabled" : ""}
+          aria-label="${c.title}. ${c.sub} ${done ? "Finished!" : isNext ? "Tap to play." : "Locked."}">
+          <span class="stop-emoji" style="background:${c.color}" aria-hidden="true">${c.emoji}</span>
+          <span><span class="stop-title">${c.title}</span><br><span class="stop-sub">${c.sub}</span></span>
+          <span class="badge" aria-hidden="true">${done ? "⭐" : isNext ? "👉" : "🔒"}</span>
+        </button>`;
+      }).join("")}
+      <div class="stop" style="justify-content:center; cursor:default;" aria-hidden="true">
+        <span class="stop-emoji" style="background:#FFE0EA">🧺</span>
+        <span><span class="stop-title">Picnic Meadow</span><br><span class="stop-sub">The party waits for you!</span></span>
+      </div>
+    </div>
+  `, msg);
+  screen.querySelectorAll(".stop[data-i]").forEach(b => {
+    b.onclick = () => { sfx.tap(); state.chapter = +b.dataset.i; state.q = 0; chapterIntro(); };
+  });
+  const nextBtn = screen.querySelector(".stop.next");
+  if (nextBtn) nextBtn.focus({ preventScroll: true });
+}
+
+function chapterIntro() {
+  const c = CHAPTERS[state.chapter];
+  render(`
+    <div class="q-place">${c.emoji} ${c.title}</div>
+    ${buddy("bounce", "small")}
+    <div class="bubble"><span class="big-emoji" aria-hidden="true">${c.emoji}✨</span>Yay, you found my <b>${c.tool}</b>! ${c.intro}</div>
+    <button class="read-again" id="again">🔁 Read it again</button>
+    <button class="btn blue" id="go" data-autofocus>I'm ready! ➜</button>
+  `, `Yay, you found my ${c.tool}! ${c.intro}`);
+  $("#again").onclick = () => speak(`Yay, you found my ${c.tool}! ${c.intro}`);
+  $("#go").onclick = () => { sfx.tap(); questionScreen(); };
+}
+
+function questionScreen() {
+  const c = CHAPTERS[state.chapter];
+  const q = c.questions[state.q];
+  const opts = shuffle(q.options);
+  const pct = (state.q / c.questions.length) * 100;
+  const letters = ["A", "B", "C", "D"];
+  let solved = false;
+
+  render(`
+    <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="${c.questions.length}" aria-valuenow="${state.q}" aria-label="Progress"><div style="width:${pct}%"></div></div>
+    <div class="q-place">${c.emoji} ${c.title} · ${state.q + 1} of ${c.questions.length}</div>
+    <div class="q-art" aria-hidden="true">${q.art}</div>
+    <div class="q-text" id="qtext">${q.text}</div>
+    <button class="read-again" id="again">🔁 Read it again</button>
+    <div class="choices" role="group" aria-labelledby="qtext">
+      ${opts.map((o, i) => `
+        <button class="choice" data-i="${i}" ${i === 0 ? "data-autofocus" : ""}>
+          <span class="c-emoji" aria-hidden="true">${o.emoji}</span>
+          <span>${o.label}</span>
+          <span class="c-letter" aria-hidden="true">${letters[i]}</span>
+        </button>`).join("")}
+    </div>
+    <div id="fb" aria-live="assertive"></div>
+    <div id="after"></div>
+  `);
+
+  const readQuestion = () => speak(`${q.text} ... ${opts.map((o, i) => `${letters[i]}: ${o.label}.`).join(" ")}`);
+  setTimeout(readQuestion, 250);
+  $("#again").onclick = readQuestion;
+
+  screen.querySelectorAll(".choice").forEach(btn => {
+    btn.onclick = () => {
+      if (solved || btn.classList.contains("wrong")) return;
+      const o = opts[+btn.dataset.i];
+      const fb = $("#fb");
+      if (o.correct) {
+        solved = true;
+        btn.classList.add("right");
+        screen.querySelectorAll(".choice").forEach(b => b.disabled = true);
+        const cheer = pick(PRAISE);
+        fb.innerHTML = `<div class="feedback yay"><span class="fb-icon" aria-hidden="true">🎉</span><span><strong>${cheer}</strong>${o.why}</span></div>`;
+        sfx.yay(); confetti(); addStar();
+        screen.querySelector(".progress > div").style.width = ((state.q + 1) / c.questions.length) * 100 + "%";
+        const last = state.q === c.questions.length - 1;
+        $("#after").innerHTML = `${buddy("cheer", "small")}<button class="btn green" id="next">${last ? "Finish! 🏁" : "Next question ➜"}</button>`;
+        $("#next").focus({ preventScroll: true });
+        $("#next").scrollIntoView({ behavior: "smooth", block: "center" });
+        $("#next").onclick = () => {
+          sfx.tap();
+          if (last) chapterDone(); else { state.q++; questionScreen(); }
+        };
+        speak(`${cheer} ${o.why}`);
+      } else {
+        btn.classList.add("wrong");
+        btn.setAttribute("aria-disabled", "true");
+        const nudge = pick(NUDGE);
+        fb.innerHTML = `<div class="feedback oops"><span class="fb-icon" aria-hidden="true">🤔</span><span><strong>${nudge}</strong>${o.why}<span class="hint">💡 ${o.hint}</span></span></div>`;
+        sfx.oops();
+        fb.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        speak(`${nudge} ${o.why} Here's a hint: ${o.hint} Try again!`);
+      }
+    };
+  });
+}
+
+function chapterDone() {
+  const c = CHAPTERS[state.chapter];
+  state.done[c.id] = true;
+  const remaining = nextChapterIndex();
+  const msg = remaining === -1
+    ? `You finished ${c.title}! You found ALL of Biscuit's tools. Now it's picnic time!`
+    : `You finished ${c.title}! Biscuit put the ${c.tool} back in her Magic Measuring Bag. Let's keep going!`;
+  render(`
+    ${buddy("cheer")}
+    <h2>${c.title} complete! ${c.emoji}</h2>
+    <div class="bubble">${msg}</div>
+    <button class="btn green" id="go" data-autofocus>${remaining === -1 ? "Go to the picnic! 🧺" : "Back to the map 🗺️"}</button>
+  `, msg);
+  confetti(40); sfx.yay();
+  $("#go").onclick = () => { sfx.tap(); remaining === -1 ? finaleScreen() : mapScreen(); };
+}
+
+function finaleScreen() {
+  const msg = `Hooray! Thanks to you, Biscuit measured the path with her ruler, poured the lemonade with her measuring cups, and checked the weather with her thermometer. You earned ${state.stars} stars! You're a Measuring Master!`;
+  render(`
+    <div class="finale-row" aria-hidden="true">🐢🦊🐰🦔🐻</div>
+    ${buddy("cheer")}
+    <h1><span class="accent">Picnic Time!</span></h1>
+    <div class="bubble"><span class="big-emoji" aria-hidden="true">🧺🍋🥕🍓</span>${msg}</div>
+    <div class="finale-row" aria-hidden="true">${"⭐".repeat(Math.min(state.stars, 12))}</div>
+    <button class="btn" id="again" data-autofocus>Play again 🔁</button>
+  `, msg);
+  confetti(60); sfx.yay();
+  $("#again").onclick = () => {
+    sfx.tap();
+    state.stars = 0; state.done = {}; state.chapter = 0; state.q = 0;
+    $("#starCount").textContent = 0;
+    titleScreen();
+  };
+}
+
+/* ---------- Global controls ---------- */
+$("#voiceBtn").onclick = () => {
+  state.voice = !state.voice;
+  $("#voiceBtn").setAttribute("aria-pressed", String(state.voice));
+  $("#voiceBtn").textContent = state.voice ? "🔊" : "🔇";
+  if (!state.voice && window.speechSynthesis) window.speechSynthesis.cancel();
+};
+$("#homeBtn").onclick = () => { sfx.tap(); mapScreen(); };
+if ("speechSynthesis" in window) window.speechSynthesis.onvoiceschanged = () => {};
+
+titleScreen();
+</script>
+</body>
+</html>
