@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Biscuit's Measuring Picnic</title>
-<meta name="claude:search" content="A read-aloud story quiz game for young children (ages 3-8) about measurement in imperial units. Kids help a bunny named Biscuit prepare a picnic by answering multiple-choice questions about inches, feet and miles, cups, pints, quarts and gallons, and degrees Fahrenheit. Pastel, cartoon style with a map, stars, and gentle hints after wrong answers.">
+<meta name="claude:search" content="A read-aloud story quiz game for young children (ages 3-8) about measurement in imperial units. Kids help a bunny named Biscuit prepare a picnic: each stop opens with a short picture lesson on the units and conversions, then they answer multiple-choice questions about inches, feet and miles, cups, pints, quarts and gallons, and degrees Fahrenheit. Pastel, cartoon style with a map, stars, and gentle hints after wrong answers.">
 <style>
   :root {
     --cream: #FFF8EC;
@@ -166,6 +166,29 @@
   .finale-row { font-size: 54px; letter-spacing: 8px; margin: 6px 0; }
   .parent-note { font-size: 15px; color: var(--soft-ink); max-width: 560px; margin-top: 26px; line-height: 1.5; }
 
+  /* Teaching section */
+  .visual { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px 14px; width: 100%; max-width: 640px; margin-top: 8px; }
+  .visual > svg { display: block; width: 100%; height: auto; max-height: 300px; margin: 0 auto; }
+  .eq { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 8px 8px; }
+  .eq figure { margin: 0; display: flex; flex-direction: column; align-items: center; }
+  .eq figure svg { display: block; }
+  .eq figcaption { font-weight: 800; font-size: 17px; margin-top: 6px; }
+  .eq.tight { gap: 6px; }
+  .eq.tight figcaption { font-size: 15px; }
+  .eq .op { font-size: 30px; font-weight: 800; color: var(--coral); align-self: center; }
+  .ladder { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 8px; }
+  .ladder .step { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+  .ladder .step b { font-size: 19px; margin-top: 4px; }
+  .ladder small { font-size: 14px; color: var(--soft-ink); }
+  .ladder .arrow { font-size: 22px; color: var(--coral); align-self: center; }
+  .lesson-text { margin-top: 14px; }
+  .lesson-text::before { display: none; }
+  .nav-row { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  .nav-row .btn { min-width: 150px; padding: 18px 30px; }
+  .btn.ghost { background: var(--card); color: var(--ink); box-shadow: 0 7px 0 #D8D2EA; }
+  .btn.ghost:active { box-shadow: 0 2px 0 #D8D2EA; }
+  .link-row { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
+
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   @media (prefers-reduced-motion: reduce) {
@@ -210,7 +233,7 @@ const CHAPTERS = [
     emoji: "📏",
     color: "#FFE3B8",
     tool: "ruler",
-    intro: "Here's my <b>ruler</b>! It measures how <b>long</b> or how <b>far</b> something is. Tiny things are measured in <b>inches</b>. Bigger things in <b>feet</b> and <b>yards</b>. And really, really far trips are measured in <b>miles</b>!",
+    intro: "Here's my <b>ruler</b>! It measures how <b>long</b> or how <b>far</b> something is. Let's learn the measuring words together!",
     questions: [
       {
         art: "🥕",
@@ -277,7 +300,7 @@ const CHAPTERS = [
     emoji: "🍋",
     color: "#FFF4B0",
     tool: "measuring cups",
-    intro: "Here are my <b>measuring cups and spoons</b>! They tell us how much liquid fits inside. From little to big: <b>teaspoon</b>, <b>cup</b>, <b>pint</b>, <b>quart</b>, and the biggest, <b>gallon</b>!",
+    intro: "Here are my <b>measuring cups and spoons</b>! They tell us <b>how much</b> liquid fits inside. Let's learn how they work!",
     questions: [
       {
         art: "🍋🫙",
@@ -344,7 +367,7 @@ const CHAPTERS = [
     emoji: "🌡️",
     color: "#D9ECFF",
     tool: "thermometer",
-    intro: "And here's my <b>thermometer</b>! It tells us how <b>hot</b> or <b>cold</b> something is. We measure in <b>degrees Fahrenheit</b>. Bigger numbers mean hotter. Smaller numbers mean colder. Brrr!",
+    intro: "And here's my <b>thermometer</b>! It tells us how <b>hot</b> or <b>cold</b> it is. Let's learn how to read it!",
     questions: [
       {
         art: "🌡️❓",
@@ -406,6 +429,172 @@ const CHAPTERS = [
   },
 ];
 
+/* ---------- Teaching section: drawings ----------
+   Diagrams are hand-built SVG so the numbers, tick marks and
+   quantities are exactly right (12 ticks really means 12). */
+const INK = "#3B3355", BLUE = "#3E9BD6", LEMON = "#FFE066";
+const S = `stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"`;
+const svg = (vb, inner, label, h) =>
+  `<svg viewBox="${vb}" role="img" aria-label="${label}"${h ? ` style="height:${h}px;width:auto"` : ""}>${inner}</svg>`;
+
+function ruler(n, u, { x = 10, y = 60, labels = true, h = 44 } = {}) {
+  let s = `<rect x="${x}" y="${y}" width="${n * u}" height="${h}" rx="6" fill="#FFD25E" ${S}/>`;
+  for (let i = 1; i < n * 2; i++) {
+    const major = i % 2 === 0;
+    if (!major && u < 20) continue;
+    const tx = x + (i * u) / 2;
+    s += `<line x1="${tx}" y1="${y}" x2="${tx}" y2="${y + (major ? 18 : 10)}" stroke="${INK}" stroke-width="2"/>`;
+  }
+  if (labels) for (let k = 0; k <= n; k++)
+    s += `<text x="${x + k * u}" y="${y + h + 20}" font-size="${Math.min(18, u * 0.62)}" text-anchor="middle" font-weight="800" fill="${INK}">${k}</text>`;
+  return s;
+}
+
+function bracket(x1, x2, y, label, below = false) {
+  const d = below ? -8 : 8;
+  return `<path d="M${x1} ${y + d} V${y} H${x2} V${y + d}" fill="none" stroke="${BLUE}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="${(x1 + x2) / 2}" y="${below ? y + 26 : y - 10}" text-anchor="middle" font-size="19" font-weight="800" fill="${BLUE}">${label}</text>`;
+}
+
+function ladybug(x1, x2, cy) {
+  const w = x2 - x1, rx = w * 0.4, ry = w * 0.32, cx = x2 - rx;
+  return `<circle cx="${x1 + w * 0.15}" cy="${cy}" r="${w * 0.15}" fill="${INK}"/>
+    <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#FF5C5C" ${S}/>
+    <line x1="${cx - rx}" y1="${cy}" x2="${cx + rx}" y2="${cy}" stroke="${INK}" stroke-width="2.5"/>
+    ${[[-.45, -.45], [.35, -.5], [-.45, .45], [.35, .5], [.75, -.1]].map(([a, b]) =>
+      `<circle cx="${cx + a * rx}" cy="${cy + b * ry}" r="${w * 0.06}" fill="${INK}"/>`).join("")}`;
+}
+
+/* Liquid containers, smallest to biggest. h = height in px. */
+function vessel(type, h) {
+  const V = {
+    spoon: ["0 0 120 60", `<rect x="56" y="25" width="60" height="10" rx="5" fill="#E9E6F2" ${S}/>
+      <ellipse cx="32" cy="30" rx="26" ry="18" fill="#E9E6F2" ${S}/><ellipse cx="32" cy="30" rx="17" ry="10" fill="${LEMON}"/>`],
+    cup: ["0 0 100 100", `<path d="M74 32 C98 32 98 68 71 68" fill="none" stroke="${INK}" stroke-width="9" stroke-linecap="round"/>
+      <path d="M74 32 C92 32 92 68 71 68" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+      <path d="M14 14 H76 L70 94 H20 Z" fill="#fff" ${S}/><path d="M16.5 40 H73.5 L70 94 H20 Z" fill="${LEMON}"/>
+      <path d="M14 14 H76 L70 94 H20 Z" fill="none" ${S}/>
+      ${[30, 50, 70].map(y => `<line x1="22" y1="${y}" x2="34" y2="${y}" stroke="${INK}" stroke-width="2"/>`).join("")}`],
+    pint: ["0 0 100 120", `<rect x="14" y="20" width="72" height="96" rx="14" fill="#fff" ${S}/>
+      <rect x="17" y="38" width="66" height="75" rx="11" fill="${LEMON}"/>
+      <rect x="20" y="5" width="60" height="18" rx="5" fill="#FF8A80" ${S}/>`],
+    quart: ["0 0 100 150", `<rect x="44" y="3" width="12" height="12" fill="#7EC8F2" ${S}/>
+      <path d="M18 40 L50 12 L82 40 Z" fill="#7EC8F2" ${S}/>
+      <rect x="18" y="40" width="64" height="106" fill="${LEMON}" ${S}/>
+      <circle cx="50" cy="90" r="17" fill="#fff" ${S}/><text x="50" y="98" font-size="20" text-anchor="middle">🍋</text>`],
+    gallon: ["0 0 150 170", `<path d="M82 26 H118 Q134 26 134 42 V56" fill="none" stroke="${INK}" stroke-width="15" stroke-linecap="round"/>
+      <path d="M82 26 H118 Q134 26 134 42 V56" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+      <rect x="30" y="16" width="44" height="30" rx="6" fill="#fff" ${S}/>
+      <rect x="10" y="40" width="130" height="126" rx="24" fill="#fff" ${S}/>
+      <rect x="14" y="66" width="122" height="96" rx="20" fill="${LEMON}"/>
+      <rect x="26" y="5" width="52" height="16" rx="5" fill="#FF8A80" ${S}/>`],
+  };
+  const [vb, inner] = V[type];
+  return svg(vb, inner, type, h);
+}
+const fig = ([t, label, h]) => `<figure>${vessel(t, h)}<figcaption>${label}</figcaption></figure>`;
+const eq = (items, result) =>
+  `<div class="eq">${items.map(fig).join('<span class="op">+</span>')}<span class="op">=</span>${fig(result)}</div>`;
+
+function thermo(level, marks = [], h) {
+  const y = t => 240 - t * 2;          // 0 °F at the bottom, 100 °F at the top
+  let s = `<rect x="60" y="22" width="24" height="230" rx="12" fill="#fff" ${S}/>
+    <circle cx="72" cy="262" r="22" fill="#fff" ${S}/>
+    <rect x="66" y="${y(level)}" width="12" height="${262 - y(level)}" rx="6" fill="#FF6B6B"/>
+    <circle cx="72" cy="262" r="16" fill="#FF6B6B"/>`;
+  for (let t = 0; t <= 100; t += 10)
+    s += `<line x1="84" y1="${y(t)}" x2="${t % 20 ? 90 : 96}" y2="${y(t)}" stroke="${INK}" stroke-width="2"/>` +
+         (t % 20 ? "" : `<text x="54" y="${y(t) + 5}" font-size="14" text-anchor="end" font-weight="700" fill="${INK}">${t}</text>`);
+  marks.forEach(m => {
+    s += `<line x1="98" y1="${y(m.t)}" x2="140" y2="${y(m.t)}" stroke="${m.color || BLUE}" stroke-width="2.5" stroke-dasharray="4 4"/>
+      <circle cx="98" cy="${y(m.t)}" r="4" fill="${m.color || BLUE}"/>
+      <text x="146" y="${y(m.t) + 6}" font-size="17" font-weight="800" fill="${m.color || INK}">${m.label}</text>`;
+  });
+  return svg(`0 0 ${marks.length ? 340 : 120} 292`, s, `thermometer showing ${level} degrees`, h);
+}
+
+const ladder = items => `<div class="ladder">${items.map((it, i) =>
+  `<div class="step"><span style="font-size:${26 + i * 9}px">${it.e}</span><b>${it.l}</b><small>${it.s || ""}</small></div>`
+).join('<span class="arrow">➜</span>')}</div>`;
+
+/* ---------- Teaching section: lessons ---------- */
+const LESSONS = {
+  distance: [
+    { title: "The Inch",
+      text: "An <b>inch</b> is small. It's about as long as a <b>ladybug</b>! We use inches for little things like crayons, carrots, and toes.",
+      visual: () => svg("0 0 300 196", ladybug(20, 110, 38) + ruler(3, 90, { x: 20, y: 72 }) + bracket(20, 110, 150, "1 inch", true), "A ladybug is 1 inch long on a ruler") },
+    { title: "The Foot",
+      text: "Count the inches on a ruler: 1, 2, 3, all the way to <b>12</b>! <b>12 inches make 1 foot.</b> A foot is about as long as a grown-up's shoe.",
+      visual: () => svg("0 0 320 136", bracket(14, 302, 40, "1 foot = 12 inches") + ruler(12, 24, { x: 14, y: 52 }), "A ruler with 12 inches makes 1 foot") },
+    { title: "The Yard",
+      text: "Put <b>3 rulers</b> in a row and you get a <b>yard</b>! <b>3 feet make 1 yard.</b> That's about one giant grown-up step.",
+      visual: () => svg("0 0 320 140",
+        bracket(14, 302, 40, "1 yard = 3 feet") +
+        [0, 1, 2].map(i => ruler(12, 8, { x: 14 + i * 96, y: 52, labels: false }) +
+          `<text x="${14 + i * 96 + 48}" y="124" text-anchor="middle" font-size="16" font-weight="800" fill="${INK}">1 foot</text>`).join(""),
+        "Three 1-foot rulers make 1 yard") },
+    { title: "The Mile",
+      text: "A <b>mile</b> is really, really long! Walking 1 mile takes about <b>20 minutes</b>. We use miles for trips, like going all the way across town.",
+      visual: () => {
+        const road = "M36 172 C110 160 120 118 200 112 S280 98 282 92";
+        return svg("0 0 320 190", `<rect width="320" height="190" rx="18" fill="#DDF2FF"/>
+          <path d="M0 118 Q160 88 320 108 V190 H0 Z" fill="#BDEBC9"/>
+          <path d="${road}" fill="none" stroke="#B9B2CC" stroke-width="22" stroke-linecap="round"/>
+          <path d="${road}" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="10 10"/>
+          <text x="10" y="180" font-size="34">🐰</text><text x="262" y="88" font-size="40">🏡</text>
+          <text x="84" y="116" font-size="26">🌳</text><text x="224" y="160" font-size="26">🌳</text><text x="150" y="104" font-size="20">🌼</text>
+          <text x="160" y="40" text-anchor="middle" font-size="21" font-weight="800" fill="${BLUE}">1 mile ≈ 20 minutes of walking</text>`,
+          "A long road from Biscuit to a house 1 mile away");
+      } },
+    { title: "Small to Big",
+      text: "Let's line them up! <b>Inch</b>, then <b>foot</b>, then <b>yard</b>, then <b>mile</b>. Remember: <b>12 inches</b> make a foot, and <b>3 feet</b> make a yard.",
+      visual: () => ladder([
+        { e: "🐞", l: "inch", s: "tiny" },
+        { e: "📏", l: "foot", s: "12 inches" },
+        { e: "👣", l: "yard", s: "3 feet" },
+        { e: "🛣️", l: "mile", s: "a long trip" },
+      ]) },
+  ],
+  volume: [
+    { title: "The Teaspoon",
+      text: "A <b>teaspoon</b> holds just a tiny bit, like one little sip! We use it for small amounts, like vanilla in a cake.",
+      visual: () => `<div class="eq">${fig(["spoon", "1 teaspoon", 80])}</div>` },
+    { title: "The Cup",
+      text: "A <b>cup</b> holds enough lemonade for <b>one friend</b>. Lots and lots of teaspoons fit in one cup!",
+      visual: () => `<div class="eq">${fig(["spoon", "teaspoon", 34])}<span class="op">➜</span>${fig(["cup", "1 cup", 130])}</div>` },
+    { title: "The Pint",
+      text: "Pour 1 cup, then another cup. Now the jar is full! <b>2 cups make 1 pint.</b>",
+      visual: () => eq([["cup", "1 cup", 66], ["cup", "1 cup", 66]], ["pint", "1 pint", 96]) },
+    { title: "The Quart",
+      text: "Pour 2 pints into a carton. <b>2 pints make 1 quart.</b> That's as big as a big carton of juice!",
+      visual: () => eq([["pint", "1 pint", 72], ["pint", "1 pint", 72]], ["quart", "1 quart", 120]) },
+    { title: "The Gallon",
+      text: "<b>4 quarts make 1 gallon!</b> A gallon is as big as a jug of milk from the store. It's the biggest one!",
+      visual: () => eq([["quart", "1", 50], ["quart", "2", 50], ["quart", "3", 50], ["quart", "4", 50]], ["gallon", "1 gallon", 92]) },
+    { title: "Small to Big",
+      text: "From small to big: <b>teaspoon, cup, pint, quart, gallon!</b> Remember: <b>2 cups</b> make a pint, <b>2 pints</b> make a quart, and <b>4 quarts</b> make a gallon.",
+      visual: () => `<div class="eq tight">${[["spoon", "teaspoon", 22], ["cup", "cup", 46], ["pint", "pint", 60], ["quart", "quart", 78], ["gallon", "gallon", 96]].map(fig).join("")}</div>` },
+  ],
+  temperature: [
+    { title: "The Thermometer",
+      text: "A <b>thermometer</b> tells us how hot or cold it is. When it gets <b>hotter</b>, the red line goes <b>up</b>. When it gets <b>colder</b>, the red line goes <b>down</b>!",
+      visual: () => thermo(60, [{ t: 92, label: "⬆️ hotter", color: "#E0645A" }, { t: 12, label: "⬇️ colder", color: BLUE }]) },
+    { title: "Degrees Fahrenheit",
+      text: "We count temperature in <b>degrees Fahrenheit</b>. We write it like this: <b>°F</b>. A <b>big number</b> means hot. A <b>small number</b> means cold.",
+      visual: () => `<div class="eq">
+        <figure>${thermo(20, [], 200)}<figcaption>❄️ 20 °F, cold!</figcaption></figure>
+        <figure>${thermo(90, [], 200)}<figcaption>☀️ 90 °F, hot!</figcaption></figure></div>` },
+    { title: "Numbers to Remember",
+      text: "At <b>32 °F</b>, water freezes into ice. <b>50 °F</b> is jacket weather. <b>70 °F</b> feels just right. And <b>90 °F</b> is a hot beach day!",
+      visual: () => thermo(70, [
+        { t: 90, label: "🏖️ 90 °F beach day", color: "#E0645A" },
+        { t: 70, label: "🌷 70 °F just right", color: "#2C8C67" },
+        { t: 50, label: "🧥 50 °F jacket", color: "#8A6BC9" },
+        { t: 32, label: "🧊 32 °F ice!", color: BLUE },
+      ]) },
+  ],
+};
+
 const PRAISE = ["Yay!", "You got it!", "Hooray!", "Super job!", "Hop-hop-hooray!", "Amazing!", "You're a star!"];
 const NUDGE = ["Good try!", "Ooh, close!", "Nice thinking!", "Almost!", "Let's try again!"];
 
@@ -416,6 +605,7 @@ const state = {
   chapter: 0,
   q: 0,
   storyPage: 0,
+  reviewing: false,  // true when a child peeks at the lesson mid-quiz
   voice: true,
 };
 
@@ -437,6 +627,7 @@ function speak(text) {
   window.speechSynthesis.cancel();
   const clean = plain(text)
     .replace(/°F/g, " degrees Fahrenheit")
+    .replace(/≈/g, " about ")
     .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{20E3}]/gu, "")
     .replace(/\s+/g, " ").trim();
   const u = new SpeechSynthesisUtterance(clean);
@@ -553,7 +744,7 @@ function titleScreen() {
     <button class="btn" id="start" data-autofocus>▶ Let's Play!</button>
     <p class="parent-note">For grown-ups: made for ages 3–8. Every screen is read aloud (tap 🔊 to turn it off).
       Kids learn inches, feet, and miles; teaspoons, cups, pints, quarts, and gallons; and degrees Fahrenheit.
-      There are no timers and no "game over." Wrong answers explain why and nudge toward the right one.</p>
+      Each stop starts with a short picture lesson, then practice questions. There are no timers and no "game over." Wrong answers explain why and nudge toward the right one.</p>
   `);
   $("#start").onclick = () => { sfx.tap(); state.storyPage = 0; storyScreen(); };
 }
@@ -620,10 +811,36 @@ function chapterIntro() {
     ${buddy("bounce", "small")}
     <div class="bubble"><span class="big-emoji" aria-hidden="true">${c.emoji}✨</span>Yay, you found my <b>${c.tool}</b>! ${c.intro}</div>
     <button class="read-again" id="again">🔁 Read it again</button>
-    <button class="btn blue" id="go" data-autofocus>I'm ready! ➜</button>
+    <button class="btn blue" id="go" data-autofocus>Teach me! 📖</button>
   `, `Yay, you found my ${c.tool}! ${c.intro}`);
   $("#again").onclick = () => speak(`Yay, you found my ${c.tool}! ${c.intro}`);
-  $("#go").onclick = () => { sfx.tap(); questionScreen(); };
+  $("#go").onclick = () => { sfx.tap(); state.reviewing = false; lessonScreen(0); };
+}
+
+function lessonScreen(i) {
+  const c = CHAPTERS[state.chapter];
+  const L = LESSONS[c.id], s = L[i], last = i === L.length - 1;
+  const nextLabel = !last ? "Next ▶" : state.reviewing ? "Back to my question ↩" : "Let's practice! ✏️";
+  render(`
+    <div class="q-place">📖 Learn · ${c.title} · ${i + 1} of ${L.length}</div>
+    <h2>${s.title}</h2>
+    <div class="visual">${s.visual()}</div>
+    <div class="bubble lesson-text">${s.text}</div>
+    <button class="read-again" id="again">🔁 Read it again</button>
+    <div class="nav-row">
+      ${i > 0 ? '<button class="btn ghost" id="back">◀ Back</button>' : ""}
+      <button class="btn ${last ? "green" : "blue"}" id="next" data-autofocus>${nextLabel}</button>
+    </div>
+    <div class="dots" aria-hidden="true">${L.map((_, k) => `<span class="${k === i ? "on" : ""}"></span>`).join("")}</div>
+  `, s.text);
+  $("#again").onclick = () => speak(s.text);
+  if (i > 0) $("#back").onclick = () => { sfx.tap(); lessonScreen(i - 1); };
+  $("#next").onclick = () => {
+    sfx.tap();
+    if (!last) return lessonScreen(i + 1);
+    state.reviewing = false;
+    questionScreen();
+  };
 }
 
 function questionScreen() {
@@ -639,7 +856,10 @@ function questionScreen() {
     <div class="q-place">${c.emoji} ${c.title} · ${state.q + 1} of ${c.questions.length}</div>
     <div class="q-art" aria-hidden="true">${q.art}</div>
     <div class="q-text" id="qtext">${q.text}</div>
-    <button class="read-again" id="again">🔁 Read it again</button>
+    <div class="link-row">
+      <button class="read-again" id="again">🔁 Read it again</button>
+      <button class="read-again" id="review">📖 Peek at the lesson</button>
+    </div>
     <div class="choices" role="group" aria-labelledby="qtext">
       ${opts.map((o, i) => `
         <button class="choice" data-i="${i}" ${i === 0 ? "data-autofocus" : ""}>
@@ -655,6 +875,7 @@ function questionScreen() {
   const readQuestion = () => speak(`${q.text} ... ${opts.map((o, i) => `${letters[i]}: ${o.label}.`).join(" ")}`);
   setTimeout(readQuestion, 250);
   $("#again").onclick = readQuestion;
+  $("#review").onclick = () => { sfx.tap(); state.reviewing = true; lessonScreen(0); };
 
   screen.querySelectorAll(".choice").forEach(btn => {
     btn.onclick = () => {
