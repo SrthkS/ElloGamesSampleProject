@@ -1,6 +1,8 @@
 /// Works out which shape Biscuit's mouth makes at each moment of a line.
 library;
 
+import 'dart:math';
+
 import '../content/numbers.dart';
 
 /// Mouth shapes. The vowels are what a child notices; [closed] is for M, B
@@ -128,7 +130,28 @@ List<MouthCue> mouthCues(String text, List<int> charMs) {
     // Rest at punctuation; between words the mouth keeps moving.
     if (m.end >= text.length || text[m.end] != ' ') cues.add((ms: at(m.end.toDouble()), mouth: Mouth.rest));
   }
-  return cues;
+  return _holdLips(cues);
+}
+
+/// How long the lips stay shut for M, B and P, and how early they get there.
+const _lipHoldMs = 85, _lipLeadMs = 25;
+
+/// M, B and P are so short that the lips would never be seen to meet, so this
+/// shuts them a little early and holds them, without swallowing the vowels.
+List<MouthCue> _holdLips(List<MouthCue> cues) {
+  int between(int a, int b) => (cues[a].ms + cues[b].ms) ~/ 2;
+  final out = <MouthCue>[];
+  for (var i = 0; i < cues.length; i++) {
+    var ms = cues[i].ms;
+    if (cues[i].mouth == Mouth.closed) {
+      ms = max(ms - _lipLeadMs, i == 0 ? 0 : between(i - 1, i));
+    } else if (i > 0 && cues[i - 1].mouth == Mouth.closed) {
+      final held = out.last.ms + _lipHoldMs;
+      ms = max(ms, i + 1 < cues.length ? min(held, between(i, i + 1)) : held);
+    }
+    out.add((ms: out.isEmpty ? ms : max(ms, out.last.ms), mouth: cues[i].mouth));
+  }
+  return out;
 }
 
 /// Follows one line as it is spoken and says what shape the mouth is in now.

@@ -1,5 +1,6 @@
 import 'package:biscuit_picnic/content/models.dart';
 import 'package:biscuit_picnic/game/game_controller.dart';
+import 'package:biscuit_picnic/services/mouth.dart';
 import 'package:biscuit_picnic/ui/app.dart';
 import 'package:biscuit_picnic/ui/stage.dart';
 import 'package:biscuit_picnic/ui/visuals/lesson_visuals.dart';
@@ -104,6 +105,32 @@ void main() {
       }
     }
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("Biscuit's lips meet for M, B and P in every mood", (tester) async {
+    final game = await pumpGame(tester, animate: true);
+    final narrator = game.narrator as FakeNarrator;
+    double open() => tester
+        .widgetList<CustomPaint>(find.descendant(of: find.byType(Biscuit), matching: find.byType(CustomPaint)))
+        .map((w) => w.painter)
+        .whereType<BiscuitPainter>()
+        .single
+        .pose
+        .mouthOpen;
+    Future<void> hold(Mouth mouth, int frames) async {
+      narrator.mouth = mouth;
+      for (var i = 0; i < frames; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+    }
+
+    for (final mood in Mood.values) {
+      game.mood = mood;
+      await hold(Mouth.ah, 20);
+      expect(open(), greaterThan(30), reason: '$mood');
+      await hold(Mouth.closed, 3);
+      expect(open(), lessThan(3), reason: '$mood');
+    }
   });
 
   testWidgets('every drawing paints without errors', (tester) async {

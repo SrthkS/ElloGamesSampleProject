@@ -1,3 +1,4 @@
+import 'package:biscuit_picnic/content/narration.dart';
 import 'package:biscuit_picnic/services/mouth.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -21,6 +22,27 @@ void main() {
   test('lips close for M, B and P', () {
     expect(shapes('map').first, Mouth.closed);
     expect(shapes('map').last, Mouth.closed);
+  });
+
+  test('lips stay shut long enough to see, on every M, B and P in the game', () {
+    var checked = 0;
+    for (final line in allNarrationLines()) {
+      for (final speed in [50.0, 68.0, 90.0]) {
+        final cues = mouthCues(line, estimateCharMs(line, msPerChar: speed));
+        for (var i = 0; i + 1 < cues.length; i++) {
+          if (cues[i].mouth != Mouth.closed) continue;
+          expect(cues[i + 1].ms - cues[i].ms, greaterThanOrEqualTo(45), reason: '"$line" at $speed, cue $i');
+          checked++;
+        }
+      }
+    }
+    expect(checked, greaterThan(300));
+  });
+
+  test('closing the lips leaves room for the vowel between them', () {
+    final cues = mouthCues('pop', estimateCharMs('pop'));
+    expect([for (final c in cues) c.mouth], [Mouth.closed, Mouth.oh, Mouth.closed, Mouth.rest]);
+    expect(cues[2].ms - cues[1].ms, greaterThanOrEqualTo(25));
   });
 
   test('tricky words and numbers follow their sound, not their spelling', () {

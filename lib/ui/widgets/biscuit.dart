@@ -92,11 +92,15 @@ class _BiscuitState extends State<Biscuit> with SingleTickerProviderStateMixin {
     // Eases a value toward its target; a higher speed is snappier.
     double ease(double from, double to, double speed) => lerpDouble(from, to, 1 - math.exp(-dt * speed))!;
 
-    final (width, open, smile) = _mouthShape(_game.mouth);
+    final mouth = _game.mouth;
+    final (width, open, smile) = _mouthShape(mouth);
+    final grin = _mood == Mood.happy && mouth == Mouth.rest;
+    // Lips snap shut for M, B and P, which are over in a blink.
+    final speed = mouth == Mouth.closed ? 70.0 : 26.0;
     _pose
-      ..mouthWidth = ease(_pose.mouthWidth, _mood == Mood.happy && open == 0 ? 50 : width, 26)
-      ..mouthOpen = ease(_pose.mouthOpen, _mood == Mood.happy && open == 0 ? 16 : open, 26)
-      ..smile = ease(_pose.smile, smile, 18);
+      ..mouthWidth = ease(_pose.mouthWidth, grin ? 50 : width, speed)
+      ..mouthOpen = ease(_pose.mouthOpen, grin ? 16 : open, speed)
+      ..smile = ease(_pose.smile, smile, mouth == Mouth.closed ? speed : 18);
 
     if (now > _nextBlink + .16) _nextBlink = now + 1.8 + _random.nextDouble() * 3;
     final blink = now < _nextBlink ? 1.0 : (((now - _nextBlink) / .08) - 1).abs().clamp(.06, 1.0);
