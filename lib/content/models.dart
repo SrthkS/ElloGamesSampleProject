@@ -1,26 +1,52 @@
 /// Plain data types for the game's story, lessons, and questions.
 ///
-/// Text fields may contain `**bold**` markers. The UI renders them in bold,
-/// and the narrator reads them as plain words.
+/// The game is played by voice, so most text here is only ever spoken. It is
+/// shown on screen as a caption when the sound is off.
 library;
 
+/// Which small drawing to show. The UI maps each one to a painter, so content
+/// stays free of Flutter imports and easy to test.
+enum Pic {
+  ruler,
+  road,
+  cup,
+  spoon,
+  gallon,
+  bottleCap,
+  thermometer,
+  swimsuit,
+  sunglasses,
+  coat,
+  basket,
+  spilledBag,
+  bag,
+  tools,
+}
+
 class StoryPage {
-  const StoryPage({required this.emoji, required this.text});
-  final String emoji;
+  const StoryPage(this.text, {this.pic});
   final String text;
+
+  /// The picture above Biscuit, or null to leave the space empty.
+  final Pic? pic;
 }
 
 class AnswerOption {
   const AnswerOption({
     required this.label,
-    required this.emoji,
+    required this.caption,
+    this.pic,
     required this.why,
     this.correct = false,
     this.hint,
   });
 
+  /// What Biscuit says, and what the child can say back.
   final String label;
-  final String emoji;
+
+  /// The one or two words (or the number) shown in the box.
+  final String caption;
+  final Pic? pic;
 
   /// Why this option is right, or why it is wrong.
   final String why;
@@ -30,17 +56,20 @@ class AnswerOption {
   final String? hint;
 }
 
-class Question {
-  const Question({required this.art, required this.text, required this.options});
-  final String art;
+/// One screen inside a stop: either a lesson slide or a question.
+sealed class ChapterStep {
+  const ChapterStep();
+}
+
+class Question extends ChapterStep {
+  const Question({required this.text, required this.options});
   final String text;
   final List<AnswerOption> options;
 
   AnswerOption get correctOption => options.firstWhere((o) => o.correct);
 }
 
-/// Which drawing a lesson slide shows. The UI maps each one to a widget, so
-/// content stays free of Flutter imports and easy to test.
+/// Which diagram a lesson slide shows.
 enum LessonVisual {
   inch,
   foot,
@@ -58,37 +87,42 @@ enum LessonVisual {
   temperatureLandmarks,
 }
 
-class LessonSlide {
-  const LessonSlide({required this.title, required this.text, required this.visual});
-  final String title;
+class LessonSlide extends ChapterStep {
+  const LessonSlide({required this.text, required this.visual, this.taps = 0});
   final String text;
   final LessonVisual visual;
+
+  /// How many times the child taps to measure (pour a cup, count an inch).
+  /// Zero means there is nothing to tap.
+  final int taps;
 }
 
 class Chapter {
   const Chapter({
     required this.id,
     required this.title,
-    required this.subtitle,
-    required this.emoji,
     required this.color,
     required this.tool,
+    required this.toolPic,
     required this.intro,
-    required this.lesson,
-    required this.questions,
+    required this.steps,
   });
 
   final String id;
   final String title;
-  final String subtitle;
-  final String emoji;
 
-  /// ARGB color for this chapter's badge on the map.
+  /// ARGB background color for this stop.
   final int color;
 
   /// The measuring tool Biscuit finds in this chapter.
   final String tool;
+  final Pic toolPic;
   final String intro;
-  final List<LessonSlide> lesson;
-  final List<Question> questions;
+
+  /// Lessons and questions in playing order. A question only comes after the
+  /// slides that teach its answer.
+  final List<ChapterStep> steps;
+
+  Iterable<LessonSlide> get lesson => steps.whereType<LessonSlide>();
+  Iterable<Question> get questions => steps.whereType<Question>();
 }

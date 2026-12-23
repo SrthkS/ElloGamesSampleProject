@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../game/game_controller.dart';
-import 'screens/screens.dart';
+import 'stage.dart';
 import 'theme.dart';
+import 'widgets/biscuit.dart';
 import 'widgets/confetti.dart';
 
 class BiscuitApp extends StatelessWidget {
@@ -24,95 +25,109 @@ class BiscuitApp extends StatelessWidget {
   }
 }
 
-class GameShell extends StatelessWidget {
+/// Every screen has the same layout: the stage on top, Biscuit at the bottom.
+class GameShell extends StatefulWidget {
   const GameShell({super.key});
 
   @override
+  State<GameShell> createState() => _GameShellState();
+}
+
+class _GameShellState extends State<GameShell> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    GameController game() => context.getInheritedWidgetOfExactType<GameScope>()!.controller;
+    _lifecycle = AppLifecycleListener(onHide: () => game().pause(), onShow: () => game().resume());
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final scope = GameScope.of(context);
-    final game = scope.controller;
-    return ListenableBuilder(
-      listenable: game,
-      builder: (context, _) {
-        final screenKey = '${game.screen}-${game.storyPage}-${game.chapterIndex}-${game.lessonIndex}-${game.questionIndex}';
-        return Scaffold(
-          body: Stack(children: [
-            const Positioned.fill(child: _Background()),
-            SafeArea(
-              child: Column(children: [
-                _TopBar(game: game),
-                Expanded(
-                  child: AnimatedSwitcher(
-                    duration: Duration(milliseconds: GameScope.animationsOn(context) ? 300 : 0),
-                    transitionBuilder: (child, anim) => FadeTransition(
-                      opacity: anim,
-                      child: SlideTransition(
-                        position: Tween(begin: const Offset(0, 0.03), end: Offset.zero).animate(anim),
-                        child: child,
-                      ),
-                    ),
-                    child: SingleChildScrollView(
-                      key: ValueKey(screenKey),
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 640),
-                          child: _screenFor(game.screen),
-                        ),
+    final game = GameScope.of(context).controller;
+    final ms = GameScope.animationsOn(context) ? 280 : 0;
+    // Taps and spoken answers change what's inside a screen, not its key.
+    final screenKey = switch (game.screen) {
+      GameScreen.story => 'story-${game.storyPage}',
+      GameScreen.lesson || GameScreen.question => 'step-${game.chapterIndex}-${game.stepIndex}',
+      _ => game.screen.name,
+    };
+    return Scaffold(
+      body: AnimatedContainer(
+        duration: Duration(milliseconds: ms * 2),
+        color: switch (game.screen) {
+          GameScreen.title || GameScreen.story || GameScreen.map => kHomeColor,
+          GameScreen.finale => kPicnicColor,
+          _ => Color(game.chapter.color),
+        },
+        child: Stack(children: [
+          SafeArea(
+            bottom: false,
+            child: Column(children: [
+              const _TopBar(),
+              Expanded(
+                flex: 57,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 760),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
+                      child: AnimatedSwitcher(
+                        duration: Duration(milliseconds: ms),
+                        child: KeyedSubtree(key: ValueKey(screenKey), child: const Stage()),
                       ),
                     ),
                   ),
                 ),
-              ]),
-            ),
-            Positioned.fill(child: Confetti(burst: game.celebrations)),
-          ]),
-        );
-      },
+              ),
+              if (!game.soundOn && game.screen != GameScreen.title) _CaptionBar(game.caption),
+              const Expanded(flex: 43, child: _BiscuitRow()),
+            ]),
+          ),
+          Positioned.fill(child: Confetti(burst: game.celebrations)),
+        ]),
+      ),
     );
   }
-
-  Widget _screenFor(GameScreen s) => switch (s) {
-        GameScreen.title => const TitleScreen(),
-        GameScreen.story => const StoryScreen(),
-        GameScreen.map => const MapScreen(),
-        GameScreen.chapterIntro => const ChapterIntroScreen(),
-        GameScreen.lesson => const LessonScreen(),
-        GameScreen.question => const QuestionScreen(),
-        GameScreen.chapterDone => const ChapterDoneScreen(),
-        GameScreen.finale => const FinaleScreen(),
-      };
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.game});
-  final GameController game;
+  const _TopBar();
 
   @override
   Widget build(BuildContext context) {
-    final showMap = game.screen != GameScreen.title && game.screen != GameScreen.story;
+    final game = GameScope.of(context).controller;
+    final playing = game.screen != GameScreen.title && game.screen != GameScreen.story;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-      child: Row(children: [
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         Visibility.maintain(
-          visible: showMap,
-          child: _RoundButton(key: const Key('mapButton'), label: 'Go to the map', icon: '🗺️', onTap: game.openMap),
+          visible: playing && game.screen != GameScreen.map,
+          child: RoundButton(key: const Key('mapButton'), label: 'Go to the map', icon: Icons.map_rounded, onTap: game.openMap),
         ),
-        const Spacer(),
-        Semantics(
-          label: '${game.stars} stars',
-          excludeSemantics: true,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999), boxShadow: kCardShadow),
-            child: Text('⭐ ${game.stars}', key: const Key('stars'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+        Visibility.maintain(
+          visible: playing,
+          child: Semantics(
+            label: '${game.stars} stars',
+            excludeSemantics: true,
+            child: Row(children: [
+              const Icon(Icons.star_rounded, size: 34, color: Colors.white),
+              const SizedBox(width: 4),
+              Text('${game.stars}', key: const Key('stars'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
+            ]),
           ),
         ),
-        const Spacer(),
-        _RoundButton(
+        RoundButton(
           key: const Key('soundButton'),
-          label: game.soundOn ? 'Turn read-aloud off' : 'Turn read-aloud on',
-          icon: game.soundOn ? '🔊' : '🔇',
+          label: game.soundOn ? 'Turn sound off' : 'Turn sound on',
+          icon: game.soundOn ? Icons.volume_up_rounded : Icons.volume_off_rounded,
           onTap: game.toggleSound,
         ),
       ]),
@@ -120,10 +135,98 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-class _RoundButton extends StatelessWidget {
-  const _RoundButton({super.key, required this.label, required this.icon, required this.onTap});
-  final String label, icon;
+/// The spoken words, only while the sound is off.
+class _CaptionBar extends StatelessWidget {
+  const _CaptionBar(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720, maxHeight: 132),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Semantics(
+            liveRegion: true,
+            child: Text(
+              text,
+              key: const Key('caption'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 18, height: 1.3, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ),
+      );
+}
+
+/// Biscuit, with one small button on each side.
+class _BiscuitRow extends StatelessWidget {
+  const _BiscuitRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final game = GameScope.of(context).controller;
+    final onTitle = game.screen == GameScreen.title;
+    final Widget? left = game.screen == GameScreen.question && !game.solved
+        ? RoundButton(key: const Key('peek'), label: 'Peek at the lesson', icon: Icons.menu_book_rounded, onTap: game.peekAtLesson)
+        : game.canGoBack
+            ? RoundButton(key: const Key('back'), label: 'Back', icon: Icons.arrow_back_rounded, onTap: game.back)
+            : null;
+    final Widget? right = game.isListening
+        ? const Pulse(child: _Listening())
+        : game.canGoNext
+            ? RoundButton(key: const Key('next'), label: 'Next', icon: Icons.arrow_forward_rounded, onTap: game.next, filled: true)
+            : game.screen == GameScreen.finale
+                ? RoundButton(key: const Key('playAgain'), label: 'Start over', icon: Icons.replay_rounded, onTap: game.playAgain)
+                : null;
+    final edge = 18 + MediaQuery.paddingOf(context).bottom;
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 760),
+        child: Stack(children: [
+          Positioned.fill(
+            left: 40,
+            right: 40,
+            child: Semantics(
+              button: true,
+              label: onTitle ? 'Biscuit the bunny. Tap to play.' : 'Biscuit the bunny. Tap to hear it again.',
+              child: GestureDetector(
+                key: const Key('biscuit'),
+                behavior: HitTestBehavior.opaque,
+                onTap: onTitle ? game.start : game.readAgain,
+                child: const Biscuit(),
+              ),
+            ),
+          ),
+          if (left != null) Positioned(left: 16, bottom: edge, child: left),
+          if (right != null) Positioned(right: 16, bottom: edge, child: right),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Shown while the microphone is on.
+class _Listening extends StatelessWidget {
+  const _Listening();
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        label: 'Listening',
+        child: const CircleAvatar(
+          key: Key('listening'),
+          radius: 32,
+          backgroundColor: Palette.coralShadow,
+          child: Icon(Icons.mic_rounded, size: 36, color: Colors.white),
+        ),
+      );
+}
+
+class RoundButton extends StatelessWidget {
+  const RoundButton({super.key, required this.label, required this.icon, required this.onTap, this.filled = false});
+  final String label;
+  final IconData icon;
   final VoidCallback onTap;
+  final bool filled;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -132,50 +235,11 @@ class _RoundButton extends StatelessWidget {
         excludeSemantics: true,
         child: GestureDetector(
           onTap: onTap,
-          child: Container(
-            width: 56,
-            height: 56,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: kCardShadow),
-            child: Text(icon, style: const TextStyle(fontSize: 26)),
+          child: CircleAvatar(
+            radius: filled ? 32 : 28,
+            backgroundColor: filled ? Palette.ink : Colors.white,
+            child: Icon(icon, size: filled ? 36 : 30, color: filled ? Colors.white : Palette.ink),
           ),
         ),
       );
-}
-
-/// Sky, soft gradient, and two rolling hills.
-class _Background extends StatelessWidget {
-  const _Background();
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, box) {
-      final h = box.maxHeight;
-      return Stack(children: [
-        Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFFD6EFFF), Color(0xFFEEF8FF), Palette.cream],
-            ),
-          ),
-        ),
-        Positioned(
-          left: -box.maxWidth * 0.2,
-          bottom: -h * 0.12,
-          width: box.maxWidth * 0.85,
-          height: h * 0.34,
-          child: const DecoratedBox(decoration: BoxDecoration(color: Color(0xFFC6EDD2), shape: BoxShape.circle)),
-        ),
-        Positioned(
-          right: -box.maxWidth * 0.25,
-          bottom: -h * 0.14,
-          width: box.maxWidth * 0.9,
-          height: h * 0.3,
-          child: const DecoratedBox(decoration: BoxDecoration(color: Color(0xFFB2E4C2), shape: BoxShape.circle)),
-        ),
-      ]);
-    });
-  }
 }

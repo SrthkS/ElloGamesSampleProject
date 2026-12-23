@@ -1,5 +1,6 @@
 import 'package:biscuit_picnic/content/content.dart';
 import 'package:biscuit_picnic/content/models.dart';
+import 'package:biscuit_picnic/services/answer_match.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -28,6 +29,11 @@ void main() {
   group('lessons', () {
     test('every chapter teaches before it quizzes', () {
       for (final c in kChapters) {
+        expect(c.steps.first, isA<LessonSlide>(), reason: c.id);
+        // Never a long lecture: at most two slides in a row.
+        for (var i = 2; i < c.steps.length; i++) {
+          expect(c.steps.sublist(i - 2, i + 1).every((s) => s is LessonSlide), isFalse, reason: '${c.id} step $i');
+        }
         expect(c.lesson, isNotEmpty, reason: c.id);
         expect(c.questions, isNotEmpty, reason: c.id);
       }
@@ -51,6 +57,40 @@ void main() {
         expect(lessonText, contains(fact));
       }
     });
+  });
+
+  test('tapping measures out the exact conversion', () {
+    int taps(LessonVisual v) => [for (final c in kChapters) ...c.lesson].firstWhere((s) => s.visual == v).taps;
+    expect(taps(LessonVisual.foot), 12);
+    expect(taps(LessonVisual.yard), 3);
+    expect(taps(LessonVisual.pint), 2);
+    expect(taps(LessonVisual.quart), 2);
+    expect(taps(LessonVisual.gallon), 4);
+  });
+
+  test('conversions are taught before they are asked', () {
+    for (final (fact, question) in [
+      ('12 inches make 1 foot', 'How many inches make 1 foot'),
+      ('2 cups make 1 pint', 'How many cups fill up 1 pint'),
+      ('4 quarts make 1 gallon', 'How many quarts fill up 1 gallon'),
+      ('32 °F, water freezes', 'does water freeze'),
+    ]) {
+      final steps = kChapters.expand((c) => c.steps).toList();
+      expect(
+        steps.indexWhere((s) => s is LessonSlide && s.text.contains(fact)),
+        lessThan(steps.indexWhere((s) => s is Question && s.text.contains(question))),
+        reason: question,
+      );
+    }
+  });
+
+  test('every answer can be picked by saying it', () {
+    for (final q in questions) {
+      final labels = [for (final o in q.options) o.label];
+      for (var i = 0; i < labels.length; i++) {
+        expect(matchChoice(labels[i], labels), i, reason: '${q.text} / ${labels[i]}');
+      }
+    }
   });
 
   test('quiz answers agree with what the lessons teach', () {

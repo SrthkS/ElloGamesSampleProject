@@ -1,4 +1,4 @@
-import 'package:biscuit_picnic/services/narrator.dart';
+import 'package:biscuit_picnic/content/narration.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
