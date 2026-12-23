@@ -189,7 +189,7 @@ const kChapters = <Chapter>[
             label: 'A cup',
             caption: 'cup',
             pic: Pic.cup,
-            why: "A cup is enough lemonade for a whole friend. That's way too much vanilla!",
+            why: "A cup is enough lemonade for one friend. That's way too much vanilla!",
             hint: 'Look for the smallest one.',
           ),
         ],
@@ -307,7 +307,7 @@ const kChapters = <Chapter>[
             caption: 'how long',
             pic: Pic.ruler,
             why: "That's what a ruler does! A thermometer measures something else.",
-            hint: 'Think: is it sunny and warm, or snowy and cold?',
+            hint: 'Is it sunny and warm, or snowy and cold?',
           ),
           AnswerOption(
             label: 'How hot or cold it is',
