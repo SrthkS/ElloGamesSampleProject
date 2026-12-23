@@ -21,6 +21,10 @@ abstract final class Palette {
   static const card = Colors.white;
 }
 
+/// Flat backgrounds away from the three stops, which bring their own color.
+const kHomeColor = Color(0xFF8FD3F4);
+const kPicnicColor = Color(0xFF9BE0AC);
+
 ThemeData buildTheme() => ThemeData(
       useMaterial3: true,
       colorScheme: ColorScheme.fromSeed(seedColor: Palette.coral, surface: Palette.cream),
@@ -47,4 +51,4 @@ class GameScope extends InheritedNotifier<GameController> {
   bool updateShouldNotify(GameScope oldWidget) => super.updateShouldNotify(oldWidget) || animate != oldWidget.animate;
 }
 
-const kCardShadow = [BoxShadow(color: Color(0x1F3B3355), offset: Offset(0, 6))];
+const kCardRadius = 32.0;

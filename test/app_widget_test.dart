@@ -1,123 +1,118 @@
 import 'package:biscuit_picnic/content/models.dart';
 import 'package:biscuit_picnic/game/game_controller.dart';
 import 'package:biscuit_picnic/ui/app.dart';
-import 'package:biscuit_picnic/ui/theme.dart';
+import 'package:biscuit_picnic/ui/stage.dart';
 import 'package:biscuit_picnic/ui/visuals/lesson_visuals.dart';
+import 'package:biscuit_picnic/ui/visuals/pictures.dart';
+import 'package:biscuit_picnic/ui/widgets/biscuit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'helpers.dart';
 
-/// Runs on a phone-sized screen (iPhone 14: 390×844 points at 3x).
-Future<GameController> pumpGame(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(1170, 2532);
+const phone = Size(390, 844), smallPhone = Size(320, 568), sideways = Size(844, 390), tablet = Size(1024, 1366);
+
+Future<GameController> pumpGame(WidgetTester tester, {Size size = phone, bool animate = false}) async {
+  tester.view.physicalSize = size * 3;
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   final game = makeGame();
-  await tester.pumpWidget(BiscuitApp(controller: game, animate: false));
+  addTearDown(game.dispose);
+  await tester.pumpWidget(BiscuitApp(controller: game, animate: animate));
   return game;
 }
 
 Future<void> tapKey(WidgetTester tester, String key) async {
-  final f = find.byKey(Key(key));
-  await tester.ensureVisible(f);
-  await tester.pumpAndSettle();
-  await tester.tap(f);
+  await tester.tap(find.byKey(Key(key)));
   await tester.pumpAndSettle();
 }
 
-Future<void> toQuestions(WidgetTester tester, GameController game) async {
-  await tapKey(tester, 'stop-${game.nextChapterIndex}');
-  await tapKey(tester, 'go');
-  while (game.screen == GameScreen.lesson) {
-    await tapKey(tester, 'next');
+/// Plays the whole game by tapping, calling [each] on every screen.
+Future<void> playThrough(WidgetTester tester, GameController game, void Function() each) async {
+  await tapKey(tester, 'start');
+  while (game.screen != GameScreen.finale) {
+    each();
+    switch (game.screen) {
+      case GameScreen.map:
+        await tapKey(tester, 'stop-${game.nextChapterIndex}');
+      case GameScreen.question:
+        final wrong = game.options.indexWhere((o) => !o.correct);
+        await tapKey(tester, 'choice-$wrong');
+        await tapKey(tester, 'choice-${game.options.indexWhere((o) => o.correct)}');
+        await tapKey(tester, 'next');
+      default:
+        await tapKey(tester, 'next');
+    }
   }
+  each();
 }
-
-int correctIndex(GameController g) => g.options.indexWhere((o) => o.correct);
 
 void main() {
-  testWidgets('title, story, and map', (tester) async {
-    final game = await pumpGame(tester);
-    expect(find.text('Measuring Picnic'), findsOneWidget);
+  for (final (name, size) in [('phone', phone), ('small phone', smallPhone), ('sideways', sideways), ('tablet', tablet)]) {
+    testWidgets('a full playthrough fits on a $name, with Biscuit always there', (tester) async {
+      final game = await pumpGame(tester, size: size);
+      await playThrough(tester, game, () {
+        final biscuit = tester.getRect(find.byType(Biscuit));
+        expect(biscuit.bottom, size.height, reason: game.screen.name);
+        expect(tester.takeException(), isNull, reason: game.screen.name);
+      });
+      expect(find.byType(PicnicScene), findsOneWidget);
+      expect(find.text('12'), findsOneWidget);
+    });
+  }
 
+  testWidgets('the answer boxes take exactly the place of the story picture', (tester) async {
+    final game = await pumpGame(tester);
     await tapKey(tester, 'start');
-    expect(find.textContaining('Puddle Hollow', findRichText: true), findsOneWidget);
-    while (game.screen == GameScreen.story) {
-      await tapKey(tester, 'next');
-    }
-
-    expect(find.text('Puddle Hollow Map'), findsOneWidget);
-    expect(find.text('Ruler Road'), findsOneWidget);
-
-    await tapKey(tester, 'stop-2'); // locked
-    expect(game.screen, GameScreen.map);
-  });
-
-  testWidgets('lesson slides teach before the first question', (tester) async {
-    final game = await pumpGame(tester);
-    skipToMap(game);
-    await tester.pumpAndSettle();
-
-    await tapKey(tester, 'stop-0');
-    await tapKey(tester, 'go');
-    expect(find.text('The Inch'), findsOneWidget);
-    expect(find.byKey(const Key('back')), findsNothing);
-
+    expect(find.byType(StageCard), findsNothing, reason: 'the first page has nothing on top');
     await tapKey(tester, 'next');
-    expect(find.text('The Foot'), findsOneWidget);
-    await tapKey(tester, 'back');
-    expect(find.text('The Inch'), findsOneWidget);
-  });
+    final story = tester.getRect(find.byType(StageCard));
 
-  testWidgets('wrong answer shows the hint; right answer shows praise and a star', (tester) async {
-    final game = await pumpGame(tester);
     skipToMap(game);
+    toFirstQuestion(game);
     await tester.pumpAndSettle();
-    await toQuestions(tester, game);
-
-    final wrongIdx = correctIndex(game) == 0 ? 1 : 0;
-    final wrong = game.options[wrongIdx];
-    await tapKey(tester, 'choice-$wrongIdx');
-    expect(find.text(wrong.why), findsOneWidget);
-    expect(find.text('💡 ${wrong.hint}'), findsOneWidget);
-    expect(find.byKey(const Key('next')), findsNothing);
-
-    final right = game.options[correctIndex(game)];
-    await tapKey(tester, 'choice-${correctIndex(game)}');
-    expect(find.text(right.why), findsOneWidget);
-    expect(find.text('⭐ 1'), findsOneWidget);
-    expect(find.text('Next question  ➜'), findsOneWidget);
+    final first = tester.getRect(find.byKey(const Key('choice-0')));
+    final last = tester.getRect(find.byKey(const Key('choice-2')));
+    expect(first.topLeft, story.topLeft);
+    expect(last.bottomRight, story.bottomRight);
   });
 
-  testWidgets('a full playthrough reaches the picnic', (tester) async {
+  testWidgets('the words only appear when the sound is off', (tester) async {
     final game = await pumpGame(tester);
     await tapKey(tester, 'start');
-    while (game.screen == GameScreen.story) {
-      await tapKey(tester, 'next');
-    }
-    while (game.screen != GameScreen.finale) {
-      await toQuestions(tester, game);
-      while (game.screen == GameScreen.question) {
-        await tapKey(tester, 'choice-${correctIndex(game)}');
-        await tapKey(tester, 'next');
-      }
-      await tapKey(tester, 'go');
-    }
+    expect(find.byKey(const Key('caption')), findsNothing);
+    await tapKey(tester, 'soundButton');
+    expect(find.textContaining('Puddle Hollow'), findsOneWidget);
+    expect(game.soundOn, isFalse);
+  });
 
-    expect(find.text('Picnic Time!'), findsOneWidget);
-    expect(find.text('⭐ 12'), findsOneWidget);
+  testWidgets('sound off still fits on a small phone', (tester) async {
+    final game = await pumpGame(tester, size: smallPhone);
+    game.toggleSound();
+    await tester.pumpAndSettle();
+    await playThrough(tester, game, () => expect(tester.takeException(), isNull, reason: game.screen.name));
+  });
+
+  testWidgets('Biscuit animates through every mood without errors', (tester) async {
+    final game = await pumpGame(tester, animate: true);
+    skipToMap(game);
+    toFirstQuestion(game);
+    for (final mood in Mood.values) {
+      game.mood = mood;
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('every lesson diagram draws without errors', (tester) async {
+  testWidgets('every drawing paints without errors', (tester) async {
     await tester.pumpWidget(MaterialApp(
-      home: GameScope(
-        controller: makeGame(),
-        animate: false,
-        child: Scaffold(
-          body: SingleChildScrollView(child: Column(children: [for (final v in LessonVisual.values) LessonDiagram(v)])),
-        ),
+      home: SingleChildScrollView(
+        child: Column(children: [
+          for (final v in LessonVisual.values) FittedBox(child: LessonDiagram(v)),
+          for (final p in Pic.values) SizedBox.square(dimension: 80, child: Picture(p)),
+        ]),
       ),
     ));
     expect(tester.takeException(), isNull);

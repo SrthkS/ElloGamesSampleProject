@@ -26,6 +26,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Biscuit listens so your child can answer out loud. Tapping works too.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Turns your child's spoken answer into words. This happens on this device.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

@@ -9,33 +9,34 @@ A cutesy, read-aloud story game, built in Flutter, that teaches young learners (
 | 🌡️ Weather Hill | Temperature | degrees Fahrenheit |
 
 <p>
-  <img src="docs/screenshots/map.png" width="180" alt="Map of Puddle Hollow">
-  <img src="docs/screenshots/lesson-foot.png" width="180" alt="Lesson: 12 inches make 1 foot">
-  <img src="docs/screenshots/lesson-gallon.png" width="180" alt="Lesson: 4 quarts make 1 gallon">
-  <img src="docs/screenshots/wrong-answer.png" width="180" alt="A wrong answer explains why and gives a hint">
-  <img src="docs/screenshots/finale.png" width="180" alt="Picnic time finale">
+  <img src="docs/screenshots/story.png" width="150" alt="Biscuit tells the story under a picture of her picnic basket">
+  <img src="docs/screenshots/map.png" width="150" alt="Map of Puddle Hollow with a winding path">
+  <img src="docs/screenshots/lesson-foot.png" width="150" alt="Lesson: tapping to count 12 inches on a ruler">
+  <img src="docs/screenshots/lesson-gallon.png" width="150" alt="Lesson: tapping to pour 4 quarts into a gallon">
+  <img src="docs/screenshots/wrong-answer.png" width="150" alt="Three answer boxes, with a wrong answer faded out">
+  <img src="docs/screenshots/finale.png" width="150" alt="The picnic with Biscuit's friends">
 </p>
 
 ## How it plays
 
-1. **Story intro.** A gust of wind spills Biscuit the bunny's *Magic Measuring Bag* right before her Sunny Day Picnic. The child helps her find (and learn to use) her ruler, measuring cups, and thermometer.
-2. **Map.** Three stops unlock in order, and the picnic is the finish line.
-3. **Picture lesson first.** Each stop opens with 3–6 slides that explain the units and conversions with labeled diagrams:
-   - *Distance:* an inch ≈ a ladybug → **12 inches = 1 foot** → **3 feet = 1 yard** → 1 mile ≈ 20 minutes of walking.
-   - *Volume:* teaspoon → cup → **2 cups = 1 pint** → **2 pints = 1 quart** → **4 quarts = 1 gallon**.
-   - *Temperature:* how a thermometer rises and falls → what °F means → 32 °F ice, 50 °F jacket, 70 °F just right, 90 °F beach.
-4. **Multiple-choice practice.** Four questions per stop, each with three big picture choices in shuffled order. During a question, **📖 Peek at the lesson** opens the lesson and then returns to the same question, keeping the answers already tried.
-5. **Feedback that teaches.**
-   - ✅ *Correct:* a cheer, confetti, a star, and a one-line reason why it's right.
-   - 🤔 *Wrong:* "Good try!", an explanation written for that specific wrong answer, and a 💡 hint. The wrong choice greys out, so the child can't get stuck.
-6. **Finale.** A picnic celebration with every star the child earned.
+Biscuit the bunny is always at the bottom of the screen, and does the talking. Everything else happens in one space above her: story pictures, lessons, the map, and the three answer boxes take turns there.
+
+1. **Story.** Biscuit tells how the wind spilled her *Magic Measuring Bag* before her picnic, and asks for help.
+2. **Map.** A path winds past three stops, which unlock in order, to the picnic. Finished stops can be replayed.
+3. **Short lessons, then a question.** Never more than two lesson pictures in a row. In many of them the child does the measuring: tap to count 12 inches, or pour 4 quarts into a gallon.
+4. **Answer out loud, or tap.** Each answer box fills in as Biscuit says it. Then she pricks up her ears and listens. If she can't make out an answer twice, she suggests tapping.
+5. **Feedback that teaches.** A right answer earns a star and a reason. A wrong one gets an explanation written for that mix-up and a hint; its box fades, so the child can't get stuck.
+
+Progress and stars are saved on the device.
 
 ## Design choices for early learners
 
-- **Everything is read aloud** using the device's text-to-speech, because many 3–6 year olds are pre-readers. Each screen has "🔁 Read it again", and 🔊 turns sound off.
-- **Growth-mindset tone:** no timers, no lives, no "game over." The explanations name the specific mix-up (a length unit versus a volume unit, a big number versus a small one).
-- **Diagrams are drawn in code** (`CustomPainter`), so every count is exact: the foot ruler really has 12 inch marks, and the gallon really sits beside 4 quarts.
-- **Accessible:** large touch targets, screen-reader labels on every button and diagram, and animations that turn off under the device's reduce-motion setting.
+- **Voice first:** many 3–6 year olds can't read yet, so the screen shows only pictures, numbers, and single words. With the sound off, captions appear and the game is played by tapping.
+- **Private listening:** on phones, speech recognition is required to run on the device. If a phone can't do that, or the microphone isn't allowed, tapping still does everything. In a browser, speech may go to an online service, so use the web version for testing only.
+- **Lip-sync:** Biscuit's mouth makes the vowel shapes of what she says. It uses exact timing from the recordings, or an estimate with the device's voice.
+- **Growth-mindset tone:** no timers, no lives, no "game over."
+- **Diagrams are drawn in code**, so every count is exact: the foot ruler has 12 inches, and each quart fills a quarter of the gallon.
+- **Accessible:** large touch targets, screen-reader labels, and calmer motion under the device's reduce-motion setting.
 
 ## Running it
 
@@ -57,14 +58,15 @@ flutter run
 flutter test
 ```
 
-22 tests in four files, aimed at what matters most for a teaching game:
-
 | File | What it checks |
 |---|---|
-| `test/content_test.dart` | Every question has exactly one right answer; every wrong answer has an explanation and a hint; the lessons state the correct conversions; quiz answers agree with the lessons. |
-| `test/speech_text_test.dart` | Narration reads cleanly: no `**` markers or emoji, and °F is spoken as "degrees Fahrenheit". |
-| `test/game_controller_test.dart` | Game rules: chapters unlock in order; wrong answers hint and can't be re-picked; right answers earn exactly one star; peeking at the lesson keeps the question state; sound off means silence. |
-| `test/app_widget_test.dart` | The real screens on a phone-sized display: story → map → lesson → question, wrong/right feedback, a full playthrough to the picnic, and every diagram drawing without errors. |
+| `test/content_test.dart` | One right answer per question; hints for every wrong one; correct conversions, taught before they are asked. |
+| `test/game_controller_test.dart` | Game rules: talking, listening, tapping to measure, stars, saved progress, and playing without sound or a microphone. |
+| `test/answer_match_test.dart` | Understanding spoken answers, such as "twelve", "12 inches", or "the top one". |
+| `test/mouth_test.dart` | Mouth shapes follow the sound of a word. |
+| `test/narrator_test.dart` | Recorded clips play in order, and everything the game says is on the recording list. |
+| `test/speech_text_test.dart` | Narration reads cleanly, with °F as "degrees Fahrenheit". |
+| `test/app_widget_test.dart` | Full playthroughs on a phone, small phone, sideways phone, and tablet. |
 
 CI (`.github/workflows/flutter.yml`) runs `flutter analyze` and `flutter test` on every push.
 
@@ -72,17 +74,18 @@ CI (`.github/workflows/flutter.yml`) runs `flutter analyze` and `flutter test` o
 
 ```
 lib/
-  content/   models.dart, content.dart — story, lessons, and questions (plain Dart)
-  game/      game_controller.dart — all game state and rules, no UI code
-  services/  narrator.dart (text-to-speech), sfx.dart (sound effects)
-  ui/        app.dart (shell), screens/, widgets/ (bunny, buttons, confetti), visuals/ (lesson diagrams)
-assets/sfx/  short generated sound effects
+  content/   story, lessons, questions, and every spoken line (plain Dart)
+  game/      game_controller.dart: all game state and rules, no UI code
+  services/  narrator (voice), ears (listening), answer_match, mouth (lip-sync), progress, sfx
+  ui/        app.dart (layout), stage.dart (the space above Biscuit), map_view.dart, widgets/, visuals/
+assets/      sound effects and recorded voice
+tool/        generate_voice.dart: records every line with ElevenLabs, with lip-sync timing
 prototype/   the original single-file HTML version
 ```
 
-To add a question or lesson slide, edit `lib/content/content.dart`. The content tests will flag missing hints or a question without exactly one right answer.
+To add a question or lesson, edit `lib/content/content.dart`. The tests flag missing hints, unclear answers, or a question without exactly one right answer.
 
 ## Next steps
 
-- **A warmer voice:** pre-record every line with a voice service (e.g. Google Gemini TTS or ElevenLabs) and ship the audio files. `Narrator` is an interface, so a recorded-voice version can replace `DeviceNarrator` without touching the game logic.
-- **Illustrated story scenes:** AI-generated art for the story and backgrounds, keeping the code-drawn diagrams for anything with numbers.
+- **Record the voice:** once the script is final, run `tool/generate_voice.dart`. Until then the device's own voice is used.
+- **Try it with children:** speech recognition is less reliable with young voices, so check how often they need to tap.
