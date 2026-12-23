@@ -33,7 +33,8 @@ Progress and stars are saved on the device.
 
 - **Voice first:** many 3–6 year olds can't read yet, so the screen shows only pictures, numbers, and single words. With the sound off, captions appear and the game is played by tapping.
 - **Private listening:** on phones, speech recognition is required to run on the device. If a phone can't do that, or the microphone isn't allowed, tapping still does everything. In a browser, speech may go to an online service, so use the web version for testing only.
-- **Lip-sync:** Biscuit's mouth makes the vowel shapes of what she says. It uses exact timing from the recordings, or an estimate with the device's voice.
+- **Lip-sync:** Biscuit's mouth makes the vowel shapes of what she says. Her lips close for M, B and P. It uses exact timing from the recordings, or an estimate with the device's voice.
+- **One warm voice:** every line is a recording of ElevenLabs' "Jessica", shipped with the app, so it plays offline. If a line has no recording, the device's own voice reads it.
 - **Growth-mindset tone:** no timers, no lives, no "game over."
 - **Diagrams are drawn in code**, so every count is exact: the foot ruler has 12 inches, and each quart fills a quarter of the gallon.
 - **Accessible:** large touch targets, screen-reader labels, and calmer motion under the device's reduce-motion setting.
@@ -63,8 +64,8 @@ flutter test
 | `test/content_test.dart` | One right answer per question; hints for every wrong one; correct conversions, taught before they are asked. |
 | `test/game_controller_test.dart` | Game rules: talking, listening, tapping to measure, stars, saved progress, and playing without sound or a microphone. |
 | `test/answer_match_test.dart` | Understanding spoken answers, such as "twelve", "12 inches", or "the top one". |
-| `test/mouth_test.dart` | Mouth shapes follow the sound of a word. |
-| `test/narrator_test.dart` | Recorded clips play in order, and everything the game says is on the recording list. |
+| `test/mouth_test.dart` | Mouth shapes follow the sound of a word, and lips close for M, B and P. |
+| `test/narrator_test.dart` | Recorded clips play in order, and everything the game says has a recording with lip-sync timing. |
 | `test/speech_text_test.dart` | Narration reads cleanly, with °F as "degrees Fahrenheit". |
 | `test/app_widget_test.dart` | Full playthroughs on a phone, small phone, sideways phone, and tablet. |
 
@@ -85,7 +86,13 @@ prototype/   the original single-file HTML version
 
 To add a question or lesson, edit `lib/content/content.dart`. The tests flag missing hints, unclear answers, or a question without exactly one right answer.
 
+After changing any spoken text, record the new lines. Only new or changed lines are recorded, which saves ElevenLabs credits; add `--dry-run` to see how many first. The tests fail until every line has a recording.
+
+```bash
+ELEVENLABS_API_KEY=... dart run tool/generate_voice.dart
+```
+
 ## Next steps
 
-- **Record the voice:** once the script is final, run `tool/generate_voice.dart`. Until then the device's own voice is used.
+- **Before publishing or selling:** the voice was recorded on ElevenLabs' free plan, which is for non-commercial use only.
 - **Try it with children:** speech recognition is less reliable with young voices, so check how often they need to tap.

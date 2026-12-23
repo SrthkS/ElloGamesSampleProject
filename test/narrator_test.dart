@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:biscuit_picnic/content/narration.dart';
 import 'package:biscuit_picnic/game/game_controller.dart';
@@ -100,6 +101,24 @@ void main() {
     final broken = RecordedNarrator(player: player, fallback: fallback, clips: Future.error('missing'));
     await broken.speak(['Yay!']);
     expect(fallback.spoken, ['Yay!']);
+  });
+
+  test('every line is recorded, with timing that keeps the lip-sync visible', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final voice = await loadVoiceClips();
+    final fix = 'Run tool/generate_voice.dart to record new or changed lines.';
+    expect(allNarrationLines().difference(voice.files.keys.toSet()), isEmpty, reason: fix);
+    for (final MapEntry(key: line, value: file) in voice.files.entries) {
+      expect(File('assets/voice/$file').existsSync(), isTrue, reason: '$file is missing. $fix');
+      final timing = voice.timings[file]!;
+      expect(timing.text, line);
+      expect(timing.ms, hasLength(line.length));
+      final cues = mouthCues(line, timing.ms);
+      for (var i = 0; i + 1 < cues.length; i++) {
+        if (cues[i].mouth != Mouth.closed) continue;
+        expect(cues[i + 1].ms - cues[i].ms, greaterThanOrEqualTo(32), reason: '"$line", cue $i');
+      }
+    }
   });
 
   test('everything the game says is on the recording list', () {
