@@ -17,6 +17,8 @@ A cutesy, read-aloud story game, built in Flutter, that teaches young learners (
   <img src="docs/screenshots/finale.png" width="150" alt="The picnic with Biscuit's friends">
 </p>
 
+**[Watch a full playthrough](docs/playthrough.mp4)** (10 minutes, with sound). It was filmed in the web version, with scripted spoken answers.
+
 ## How it plays
 
 Biscuit the bunny is always at the bottom of the screen, and does the talking. Everything else happens in one space above her: story pictures, lessons, the map, and the three answer boxes take turns there.
