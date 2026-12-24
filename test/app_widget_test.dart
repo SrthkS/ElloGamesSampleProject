@@ -1,5 +1,6 @@
 import 'package:biscuit_picnic/content/content.dart';
 import 'package:biscuit_picnic/content/models.dart';
+import 'package:biscuit_picnic/content/narration.dart';
 import 'package:biscuit_picnic/game/game_controller.dart';
 import 'package:biscuit_picnic/services/mouth.dart';
 import 'package:biscuit_picnic/ui/app.dart';
@@ -89,6 +90,15 @@ void main() {
       });
     });
   }
+
+  testWidgets('from the picnic, the only way on is a new story with no stars', (tester) async {
+    final game = await pumpGame(tester);
+    await playThrough(tester, game, () {});
+    expect(game.stars, kTotalStars);
+    expect(find.byKey(const Key('mapButton')).hitTestable(), findsNothing);
+    await tapKey(tester, 'playAgain');
+    expect((game.screen, game.stars), (GameScreen.story, 0));
+  });
 
   testWidgets('the words only appear when the sound is off', (tester) async {
     final game = await pumpGame(tester);

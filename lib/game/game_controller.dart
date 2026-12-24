@@ -362,7 +362,11 @@ class GameController extends ChangeNotifier {
     if (allDone) _finale();
   }
 
+  /// The story is over, so the saved game is wiped right away: closing the app
+  /// at the picnic also begins a new game next time. The stars stay on screen
+  /// for the celebration, until [playAgain].
   void _finale() {
+    store.save(const Progress());
     celebrations++;
     _go(GameScreen.finale);
     mood = Mood.happy;

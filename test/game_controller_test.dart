@@ -173,12 +173,11 @@ void main() {
       expect(game.nextChapterIndex, c);
       openNextChapter(game);
       finishChapter(game);
-      game.next();
+      if (c < game.chapters.length - 1) game.next();
     }
-    expect(game.screen, GameScreen.finale);
     expect(game.stars, kTotalStars);
 
-    game.openMap();
+    game.openMap(); // Instead of going straight to the picnic.
     expect(narrator.last, kMapDoneLine);
     game.openChapter(0);
     game.next();
@@ -187,10 +186,45 @@ void main() {
     expect((game.screen, game.stars), (GameScreen.map, kTotalStars));
     game.openPicnic();
     expect(game.screen, GameScreen.finale);
+    expect(narrator.last, contains(starsLine(kTotalStars)));
+  });
 
-    game.playAgain();
-    expect((game.screen, game.stars), (GameScreen.story, 0));
-    expect(store.saved.completed, isEmpty);
+  group('finishing the story', () {
+    void playToPicnic() {
+      skipToMap(game);
+      while (game.screen != GameScreen.finale) {
+        openNextChapter(game);
+        finishChapter(game);
+        game.next();
+      }
+    }
+
+    test('celebrates with the stars, then starts over with none', () {
+      playToPicnic();
+      expect(game.stars, kTotalStars);
+      game.readAgain();
+      expect(narrator.last, contains(starsLine(kTotalStars)));
+
+      game.playAgain();
+      expect((game.screen, game.storyPage, game.stars), (GameScreen.story, 0, 0));
+      while (game.screen == GameScreen.story) {
+        game.next();
+      }
+      expect([for (var i = 0; i < game.chapters.length; i++) game.isUnlocked(i)], [true, false, false]);
+      openNextChapter(game);
+      expect(game.stepIndex, 0);
+      finishChapter(game);
+      expect(game.stars, game.chapters.first.questions.length, reason: 'stars can be earned again');
+    });
+
+    test('is saved, even if the app is closed at the picnic', () {
+      playToPicnic();
+      final later = makeGame(store: store);
+      addTearDown(later.dispose);
+      expect((later.stars, later.nextChapterIndex), (0, 0));
+      later.start();
+      expect(later.screen, GameScreen.story);
+    });
   });
 
   test('closing the app keeps the place, stars, and finished stops', () {
