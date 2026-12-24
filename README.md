@@ -22,12 +22,12 @@ A cutesy, read-aloud story game, built in Flutter, that teaches young learners (
 Biscuit the bunny is always at the bottom of the screen, and does the talking. Everything else happens in one space above her: story pictures, lessons, the map, and the three answer boxes take turns there.
 
 1. **Story.** Biscuit tells how the wind spilled her *Magic Measuring Bag* before her picnic, and asks for help.
-2. **Map.** A path winds past three stops, which unlock in order, to the picnic. Finished stops can be replayed.
+2. **Map.** A path winds past three stops, which unlock in order, to the picnic. Finished stops can be replayed until the picnic.
 3. **Short lessons, then a question.** Never more than two lesson pictures in a row. In many of them the child does the measuring: tap to count 12 inches, or pour 4 quarts into a gallon.
 4. **Answer out loud, or tap.** Each answer box fills in as Biscuit says it. Then she pricks up her ears and listens. If she can't make out an answer twice, she suggests tapping.
 5. **Feedback that teaches.** A right answer earns a star and a reason. A wrong one gets an explanation written for that mix-up and a hint; its box fades, so the child can't get stuck.
 
-Progress and stars are saved on the device.
+Progress and stars are saved on the device, so a child can stop and pick up where they left off. Reaching the picnic finishes the story, and the next game starts from the beginning with no stars.
 
 ## Design choices for early learners
 

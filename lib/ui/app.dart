@@ -127,8 +127,13 @@ class _TopBar extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
       child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Visibility.maintain(
-          visible: playing && game.screen != GameScreen.map,
+        // Keeps its space while hidden, but can't be tapped.
+        Visibility(
+          maintainSize: true,
+          maintainAnimation: true,
+          maintainState: true,
+          // After the picnic the way on is a new story, not the map.
+          visible: playing && game.screen != GameScreen.map && game.screen != GameScreen.finale,
           child: RoundButton(key: const Key('mapButton'), label: 'Go to the map', icon: Icons.map_rounded, onTap: game.openMap),
         ),
         Visibility.maintain(
