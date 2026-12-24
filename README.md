@@ -36,6 +36,7 @@ Progress and stars are saved on the device.
 - **Lip-sync:** Biscuit's mouth makes the vowel shapes of what she says. Her lips close for M, B and P. It uses exact timing from the recordings, or an estimate with the device's voice.
 - **One warm voice:** every line is a recording of ElevenLabs' "Jessica", shipped with the app, so it plays offline. If a line has no recording, the device's own voice reads it.
 - **Growth-mindset tone:** no timers, no lives, no "game over."
+- **Simple, bright art:** big shapes and one focus per picture. The pictures and backgrounds were made with Nano Banana, Google's image generator. Biscuit is drawn in code so she can move and talk.
 - **Diagrams are drawn in code**, so every count is exact: the foot ruler has 12 inches, and each quart fills a quarter of the gallon.
 - **Accessible:** large touch targets, screen-reader labels, and calmer motion under the device's reduce-motion setting.
 
@@ -67,7 +68,7 @@ flutter test
 | `test/mouth_test.dart` | Mouth shapes follow the sound of a word, and lips close for M, B and P. |
 | `test/narrator_test.dart` | Recorded clips play in order, and everything the game says has a recording with lip-sync timing. |
 | `test/speech_text_test.dart` | Narration reads cleanly, with °F as "degrees Fahrenheit". |
-| `test/app_widget_test.dart` | Full playthroughs on a phone, small phone, sideways phone, and tablet. |
+| `test/app_widget_test.dart` | Full playthroughs on a phone, small phone, sideways phone, and tablet; the center is square; every picture and background loads. |
 
 CI (`.github/workflows/flutter.yml`) runs `flutter analyze` and `flutter test` on every push.
 
@@ -79,7 +80,7 @@ lib/
   game/      game_controller.dart: all game state and rules, no UI code
   services/  narrator (voice), ears (listening), answer_match, mouth (lip-sync), progress, sfx
   ui/        app.dart (layout), stage.dart (the space above Biscuit), map_view.dart, widgets/, visuals/
-assets/      sound effects and recorded voice
+assets/      art, sound effects, and recorded voice
 tool/        generate_voice.dart: records every line with ElevenLabs, with lip-sync timing
 prototype/   the original single-file HTML version
 ```
