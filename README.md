@@ -68,7 +68,7 @@ flutter test
 | `test/mouth_test.dart` | Mouth shapes follow the sound of a word, and lips close for M, B and P. |
 | `test/narrator_test.dart` | Recorded clips play in order, and everything the game says has a recording with lip-sync timing. |
 | `test/speech_text_test.dart` | Narration reads cleanly, with °F as "degrees Fahrenheit". |
-| `test/app_widget_test.dart` | Full playthroughs on a phone, small phone, sideways phone, and tablet; every picture and background loads. |
+| `test/app_widget_test.dart` | Full playthroughs on a phone, small phone, sideways phone, and tablet; the center is square; every picture and background loads. |
 
 CI (`.github/workflows/flutter.yml`) runs `flutter analyze` and `flutter test` on every push.
 

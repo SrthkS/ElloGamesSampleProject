@@ -80,9 +80,11 @@ class _GameShellState extends State<GameShell> {
                   constraints: const BoxConstraints(maxWidth: 760),
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
-                    child: AnimatedSwitcher(
-                      duration: Duration(milliseconds: ms),
-                      child: KeyedSubtree(key: ValueKey(screenKey), child: const Stage()),
+                    child: _Square(
+                      child: AnimatedSwitcher(
+                        duration: Duration(milliseconds: ms),
+                        child: KeyedSubtree(key: ValueKey(screenKey), child: const Stage()),
+                      ),
                     ),
                   ),
                 ),
@@ -96,6 +98,23 @@ class _GameShellState extends State<GameShell> {
       ]),
     );
   }
+}
+
+/// Makes the stage square. Where a square would be too small for little
+/// fingers, as on a sideways phone, the stage fills the space instead.
+class _Square extends StatelessWidget {
+  const _Square({required this.child});
+  final Widget child;
+
+  static const _smallest = 220.0;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final side = box.biggest.shortestSide;
+        return Center(
+          child: SizedBox.fromSize(size: side < _smallest ? box.biggest : Size.square(side), child: child),
+        );
+      });
 }
 
 class _TopBar extends StatelessWidget {

@@ -80,6 +80,16 @@ void main() {
     expect(last.bottomRight, story.bottomRight);
   });
 
+  for (final (name, size) in [('phone', phone), ('small phone', smallPhone), ('tablet', tablet), ('wide window', const Size(1366, 768))]) {
+    testWidgets('the center is a square on a $name', (tester) async {
+      final game = await pumpGame(tester, size: size);
+      await playThrough(tester, game, () {
+        final stage = tester.getSize(find.byType(Stage));
+        expect(stage.width, moreOrLessEquals(stage.height), reason: game.screen.name);
+      });
+    });
+  }
+
   testWidgets('the words only appear when the sound is off', (tester) async {
     final game = await pumpGame(tester);
     await tapKey(tester, 'start');
