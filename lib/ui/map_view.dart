@@ -25,6 +25,9 @@ class MapView extends StatelessWidget {
       return ClipRRect(
         borderRadius: BorderRadius.circular(kCardRadius),
         child: Stack(children: [
+          Positioned.fill(
+            child: Image.asset(Art.mapGround, fit: BoxFit.cover, filterQuality: FilterQuality.medium, excludeFromSemantics: true),
+          ),
           Positioned.fill(child: CustomPaint(painter: _LandPainter(spots, d))),
           for (var i = 0; i < game.chapters.length; i++)
             _place(
@@ -111,6 +114,7 @@ class MapView extends StatelessWidget {
   }
 }
 
+/// Everything on the grass that has to line up with the stops.
 class _LandPainter extends CustomPainter {
   const _LandPainter(this.spots, this.d);
   final List<Offset> spots;
@@ -119,7 +123,6 @@ class _LandPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     Paint p(Color c) => Paint()..color = c;
-    canvas.drawRect(Offset.zero & size, p(const Color(0xFFB9E8B4)));
     // Weather Hill and Lemonade Lake sit behind their stops.
     canvas.drawOval(
       Rect.fromCenter(center: spots[2] + Offset(0, d * .55), width: d * 2.5, height: d * 1.7),

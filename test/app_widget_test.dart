@@ -1,3 +1,4 @@
+import 'package:biscuit_picnic/content/content.dart';
 import 'package:biscuit_picnic/content/models.dart';
 import 'package:biscuit_picnic/game/game_controller.dart';
 import 'package:biscuit_picnic/services/mouth.dart';
@@ -6,6 +7,7 @@ import 'package:biscuit_picnic/ui/stage.dart';
 import 'package:biscuit_picnic/ui/visuals/lesson_visuals.dart';
 import 'package:biscuit_picnic/ui/visuals/pictures.dart';
 import 'package:biscuit_picnic/ui/widgets/biscuit.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -130,6 +132,24 @@ void main() {
       expect(open(), greaterThan(30), reason: '$mood');
       await hold(Mouth.closed, 3);
       expect(open(), lessThan(3), reason: '$mood');
+    }
+  });
+
+  testWidgets('every picture and background is in the app', (tester) async {
+    await tester.runAsync(() async {
+      for (final asset in [
+        for (final p in Pic.values) Art.pic(p),
+        for (final b in Backdrop.values) ...[Art.backdrop(b, wide: false), Art.backdrop(b, wide: true)],
+        Art.mapGround,
+        Art.picnicScene,
+      ]) {
+        final image = await decodeImageFromList((await rootBundle.load(asset)).buffer.asUint8List());
+        expect(image.width, greaterThan(400), reason: asset);
+        image.dispose();
+      }
+    });
+    for (final chapter in kChapters) {
+      expect(Backdrop.values.map((b) => b.name), contains(chapter.id));
     }
   });
 

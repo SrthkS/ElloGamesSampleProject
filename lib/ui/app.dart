@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../game/game_controller.dart';
 import 'stage.dart';
 import 'theme.dart';
+import 'visuals/pictures.dart';
 import 'widgets/biscuit.dart';
 import 'widgets/confetti.dart';
+import 'widgets/scenery.dart';
 
 class BiscuitApp extends StatelessWidget {
   const BiscuitApp({super.key, required this.controller, this.animate = true});
@@ -59,41 +61,39 @@ class _GameShellState extends State<GameShell> {
       GameScreen.lesson || GameScreen.question => 'step-${game.chapterIndex}-${game.stepIndex}',
       _ => game.screen.name,
     };
+    final (place, color) = switch (game.screen) {
+      GameScreen.title || GameScreen.story || GameScreen.map => (Backdrop.home, kHomeColor),
+      GameScreen.finale => (Backdrop.picnic, kPicnicColor),
+      _ => (Backdrop.values.byName(game.chapter.id), Color(game.chapter.color)),
+    };
     return Scaffold(
-      body: AnimatedContainer(
-        duration: Duration(milliseconds: ms * 2),
-        color: switch (game.screen) {
-          GameScreen.title || GameScreen.story || GameScreen.map => kHomeColor,
-          GameScreen.finale => kPicnicColor,
-          _ => Color(game.chapter.color),
-        },
-        child: Stack(children: [
-          SafeArea(
-            bottom: false,
-            child: Column(children: [
-              const _TopBar(),
-              Expanded(
-                flex: 57,
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 760),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
-                      child: AnimatedSwitcher(
-                        duration: Duration(milliseconds: ms),
-                        child: KeyedSubtree(key: ValueKey(screenKey), child: const Stage()),
-                      ),
+      body: Stack(children: [
+        Positioned.fill(child: Scenery(place: place, color: color, fade: Duration(milliseconds: ms * 2))),
+        SafeArea(
+          bottom: false,
+          child: Column(children: [
+            const _TopBar(),
+            Expanded(
+              flex: 57,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
+                    child: AnimatedSwitcher(
+                      duration: Duration(milliseconds: ms),
+                      child: KeyedSubtree(key: ValueKey(screenKey), child: const Stage()),
                     ),
                   ),
                 ),
               ),
-              if (!game.soundOn && game.screen != GameScreen.title) _CaptionBar(game.caption),
-              const Expanded(flex: 43, child: _BiscuitRow()),
-            ]),
-          ),
-          Positioned.fill(child: Confetti(burst: game.celebrations)),
-        ]),
-      ),
+            ),
+            if (!game.soundOn && game.screen != GameScreen.title) _CaptionBar(game.caption),
+            const Expanded(flex: 43, child: _BiscuitRow()),
+          ]),
+        ),
+        Positioned.fill(child: Confetti(burst: game.celebrations)),
+      ]),
     );
   }
 }
@@ -141,10 +141,13 @@ class _CaptionBar extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => ConstrainedBox(
+  Widget build(BuildContext context) => Container(
         constraints: const BoxConstraints(maxWidth: 720, maxHeight: 132),
+        margin: const EdgeInsets.symmetric(horizontal: 20),
+        // Keeps the words easy to read over the scenery.
+        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .85), borderRadius: BorderRadius.circular(16)),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
           child: Semantics(
             liveRegion: true,
             child: Text(

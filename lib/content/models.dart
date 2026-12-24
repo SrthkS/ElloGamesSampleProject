@@ -4,7 +4,7 @@
 /// shown on screen as a caption when the sound is off.
 library;
 
-/// Which small drawing to show. The UI maps each one to a painter, so content
+/// Which small picture to show. The UI maps each one to an image, so content
 /// stays free of Flutter imports and easy to test.
 enum Pic {
   ruler,
